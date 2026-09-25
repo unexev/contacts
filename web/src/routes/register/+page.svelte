@@ -78,7 +78,7 @@
 
     <p class="register-footer">
       {t('registerHasAccount')}
-      <a href="/">{t('registerLogin')}</a>
+      <a href="/login">{t('registerLogin')}</a>
     </p>
   </div>
 </div>
