@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../utils/authContext';
 import { API_BASE } from '../utils/apiClient';
 import { resendVerificationRequest } from '../utils/authApi';
@@ -20,6 +21,7 @@ export default function EmailLoginForm({ onError }: EmailLoginFormProps) {
   const [email, setEmail] = React.useState('');
   const [name, setName] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [showPassword, setShowPassword] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [pendingVerify, setPendingVerify] = React.useState(false);
   const [resendNote, setResendNote] = React.useState<string | null>(null);
@@ -121,7 +123,7 @@ export default function EmailLoginForm({ onError }: EmailLoginFormProps) {
         style={inputStyle}
         value={email}
         onChangeText={setEmail}
-        placeholder={t.login.emailLabel}
+        placeholder={t.login.emailPlaceholder}
         placeholderTextColor={colors.textSecondary}
         accessibilityLabel={t.login.emailLabel}
         autoCapitalize="none"
@@ -130,21 +132,32 @@ export default function EmailLoginForm({ onError }: EmailLoginFormProps) {
         keyboardType="email-address"
         editable={!busy}
       />
-      <TextInput
-        style={inputStyle}
-        value={password}
-        onChangeText={setPassword}
-        placeholder={t.login.passwordLabel}
-        placeholderTextColor={colors.textSecondary}
-        accessibilityLabel={t.login.passwordLabel}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete={registerMode ? 'new-password' : 'current-password'}
-        secureTextEntry
-        editable={!busy}
-        onSubmitEditing={handleSubmit}
-        returnKeyType="go"
-      />
+      <View style={styles.passwordWrap}>
+        <TextInput
+          style={[inputStyle, styles.passwordInput]}
+          value={password}
+          onChangeText={setPassword}
+          placeholder={t.login.passwordLabel}
+          placeholderTextColor={colors.textSecondary}
+          accessibilityLabel={t.login.passwordLabel}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete={registerMode ? 'new-password' : 'current-password'}
+          secureTextEntry={!showPassword}
+          editable={!busy}
+          onSubmitEditing={handleSubmit}
+          returnKeyType="go"
+        />
+        <Pressable
+          style={styles.eyeBtn}
+          onPress={() => setShowPassword(v => !v)}
+          accessibilityRole="button"
+          accessibilityLabel={showPassword ? t.login.hidePassword : t.login.showPassword}
+          hitSlop={4}
+        >
+          <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.textSecondary} />
+        </Pressable>
+      </View>
       <Pressable
         style={[styles.primaryBtn, { backgroundColor: colors.accentFill }, busy && styles.btnDisabled]}
         onPress={handleSubmit}
@@ -171,6 +184,9 @@ const styles = StyleSheet.create({
   verifyText: { fontSize: 15, marginBottom: 8, textAlign: 'center' },
   input: { width: '100%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, fontSize: 16, marginBottom: 10 },
   primaryBtn: { borderRadius: 12, paddingVertical: 14, paddingHorizontal: 24, width: '100%', alignItems: 'center', marginBottom: 6, minHeight: 44, justifyContent: 'center' },
+  passwordWrap: { width: '100%', justifyContent: 'center' },
+  passwordInput: { paddingRight: 48 },
+  eyeBtn: { position: 'absolute', right: 0, top: 0, bottom: 10, width: 48, alignItems: 'center', justifyContent: 'center' },
   btnDisabled: { opacity: 0.6 },
   primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
   toggleBtn: { width: '100%', alignItems: 'center', paddingVertical: 10, minHeight: 44, justifyContent: 'center' },

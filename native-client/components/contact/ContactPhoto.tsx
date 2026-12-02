@@ -5,6 +5,7 @@ import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import { Ionicons } from '@expo/vector-icons';
 import { avatarColorFor } from '../../utils/avatarColor';
 import { requestApi } from '../../utils/apiClient';
+import { preparePhoto } from '../../utils/photoCompress';
 import { useI18n } from '../../utils/i18n';
 import { photoCacheKey, mapPhotoFailure, photoUrlFrom, PHOTO_TYPES, validatePhotoFile } from '../../utils/photoApi';
 import { useTheme } from '../../utils/theme';
@@ -46,14 +47,23 @@ export function useContactPhoto({ contactId, firstName, surname, enabled }: Prop
     const picked = await DocumentPicker.getDocumentAsync({ type: PHOTO_TYPES, copyToCacheDirectory: true });
     if (picked.canceled || !picked.assets?.[0]) return;
     const asset = picked.assets[0];
-    const invalid = validatePhotoFile(asset);
+    // The size is not checked here: big camera photos are shrunk below instead of rejected.
+    const invalid = validatePhotoFile({ mimeType: asset.mimeType });
     if (invalid) return fail(invalid);
 
-    const form = new FormData();
-    if (Platform.OS === 'web' && asset.file) form.append('photo', asset.file);
-    else form.append('photo', { uri: asset.uri, name: asset.name || 'photo', type: asset.mimeType } as any);
-
     setBusy(true);
+    let prepared;
+    try {
+      prepared = await preparePhoto(asset.uri);
+    } catch {
+      setBusy(false);
+      return fail('size');
+    }
+    const blob = Platform.OS === 'web' ? await (await fetch(prepared.uri)).blob() : null;
+    const form = new FormData();
+    if (blob) form.append('photo', blob, prepared.name);
+    else form.append('photo', { uri: prepared.uri, name: prepared.name, type: prepared.type } as any);
+
     const res = await requestApi(`/api/contacts/${encodeURIComponent(contactId)}/photo`, { method: 'PUT', body: form });
     setBusy(false);
     if (res.status !== 200) return fail(mapPhotoFailure(res.status));

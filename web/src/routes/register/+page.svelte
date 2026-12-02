@@ -1,4 +1,5 @@
 <script>
+  import PasswordInput from '$lib/components/PasswordInput.svelte';
   import { A, api, setToken } from '$lib/api.svelte.js';
   import { t } from '$lib/i18n.svelte.js';
   import LangSwitch from '$lib/components/LangSwitch.svelte';
@@ -67,22 +68,13 @@
           bind:value={email}
           required
           autocomplete="email"
-          placeholder={t('registerEmail')}
+          placeholder={t('authEmailPlaceholder')}
         />
       </div>
 
       <div class="form-group">
         <label class="form-label" for="password">{t('registerPassword')}</label>
-        <input
-          id="password"
-          class="input"
-          type="password"
-          bind:value={password}
-          required
-          minlength="6"
-          autocomplete="new-password"
-          placeholder={t('registerPassword')}
-        />
+        <PasswordInput id="password" bind:value={password} required minlength="8" autocomplete="new-password" placeholder={t('registerPasswordHint')} />
       </div>
 
       <button class="btn btn-primary btn-full" type="submit" disabled={loading}>

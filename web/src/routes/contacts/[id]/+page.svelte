@@ -1,4 +1,5 @@
 <script>
+  import { shrinkPhoto } from '$lib/photo.js';
   import { A, api } from '$lib/api.svelte.js';
   import { currentContact, loading } from '$lib/stores.svelte.js';
   import { t } from '$lib/i18n.svelte.js';
@@ -31,7 +32,6 @@
   const relationshipLabel = (value) => (RELATIONSHIP_KEYS[value] ? t(RELATIONSHIP_KEYS[value]) : formatValue(null));
 
   const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-  const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
   let photoInput = $state(null);
   let photoBusy = $state(''); // '' | 'upload' | 'remove'
   let photoError = $state('');
@@ -52,11 +52,12 @@
     if (!file) return;
     photoError = '';
     if (!PHOTO_TYPES.includes(file.type)) { photoError = t('photoErrorType'); return; }
-    if (file.size > PHOTO_MAX_BYTES) { photoError = t('photoErrorSize'); return; }
     photoBusy = 'upload';
     try {
+      const upload = await shrinkPhoto(file);
+      if (!upload) { photoError = t('photoErrorSize'); return; }
       const form = new FormData();
-      form.append('photo', file);
+      form.append('photo', upload);
       const data = await api(`/api/contacts/${contactId}/photo`, { method: 'PUT', body: form });
       invalidate('contacts');
       invalidate('birthdays');
