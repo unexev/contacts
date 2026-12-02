@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { avatarColorFor } from '../../utils/avatarColor';
 import { requestApi } from '../../utils/apiClient';
 import { useI18n } from '../../utils/i18n';
-import { contactInitials, photoCacheKey, mapPhotoFailure, photoUrlFrom, PHOTO_TYPES, validatePhotoFile } from '../../utils/photoApi';
+import { photoCacheKey, mapPhotoFailure, photoUrlFrom, PHOTO_TYPES, validatePhotoFile } from '../../utils/photoApi';
 import { useTheme } from '../../utils/theme';
 import { useToast } from '../../utils/toast';
 
@@ -20,7 +20,7 @@ interface Props {
   enabled: boolean;
 }
 
-export default function ContactPhoto({ contactId, firstName, surname, enabled }: Props) {
+export function useContactPhoto({ contactId, firstName, surname, enabled }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const showToast = useToast();
@@ -85,26 +85,46 @@ export default function ContactPhoto({ contactId, firstName, surname, enabled }:
   };
 
   const showPhoto = !!url && failedUrl !== url;
-  const avatar = (
-    <View style={[styles.circle, { backgroundColor: avatarColorFor(firstName, surname), opacity: busy ? 0.5 : 1 }]}>
-      {showPhoto ? (
-        <Image source={{ uri: url!, cacheKey: photoCacheKey(url!) }} cachePolicy="disk" style={styles.image} contentFit="cover" onError={() => setFailedUrl(url)} accessibilityIgnoresInvertColors />
-      ) : (
-        <Text style={styles.initials}>{contactInitials(firstName, surname)}</Text>
-      )}
-    </View>
-  );
+  return { enabled, busy, url, showPhoto, openMenu, setFailedUrl, firstName, surname };
+}
 
-  if (!enabled) return <View style={styles.wrap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{avatar}</View>;
+export type ContactPhotoState = ReturnType<typeof useContactPhoto>;
+
+/** Header button that opens the photo menu; only shown when the contact has no photo. */
+export function PhotoHeaderButton({ photo }: { photo: ContactPhotoState }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  if (!photo.enabled || photo.showPhoto) return null;
+  return (
+    <Pressable
+      onPress={photo.openMenu}
+      hitSlop={8}
+      style={styles.headerBtn}
+      accessibilityRole="button"
+      accessibilityLabel={t.contactPhoto.add}
+    >
+      <Ionicons name="camera-outline" size={22} color={colors.accent} />
+    </Pressable>
+  );
+}
+
+/** Round photo; renders nothing when the contact has no photo. */
+export default function ContactPhoto({ photo }: { photo: ContactPhotoState }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const { url, busy, firstName, surname } = photo;
+  if (!photo.showPhoto) return null;
   return (
     <Pressable
       style={styles.wrap}
-      onPress={openMenu}
+      onPress={photo.openMenu}
       accessibilityRole="button"
       accessibilityLabel={t.contactPhoto.label(`${firstName} ${surname}`.trim())}
-      accessibilityHint={url ? t.contactPhoto.change : t.contactPhoto.add}
+      accessibilityHint={t.contactPhoto.change}
     >
-      {avatar}
+      <View style={[styles.circle, { backgroundColor: avatarColorFor(firstName, surname), opacity: busy ? 0.5 : 1 }]}>
+        <Image source={{ uri: url!, cacheKey: photoCacheKey(url!) }} cachePolicy="disk" style={styles.image} contentFit="cover" onError={() => photo.setFailedUrl(url)} accessibilityIgnoresInvertColors />
+      </View>
       <View style={[styles.badge, { backgroundColor: colors.surface, borderColor: colors.border }]} pointerEvents="none">
         <Ionicons name="camera" size={16} color={colors.accent} />
       </View>
@@ -117,5 +137,6 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', right: -2, bottom: -2, width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   circle: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   image: { width: SIZE, height: SIZE },
+  headerBtn: { padding: 6 },
   initials: { color: '#fff', fontSize: 34, fontWeight: '600' },
 });

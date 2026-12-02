@@ -238,6 +238,11 @@
     <button class="btn-ghost" onclick={() => goto('/contacts')}>
       <ArrowLeft size={18} /> {t('contactBack')}
     </button>
+    {#if currentContact.value && !currentContact.value.photo_url}
+      <button class="btn-ghost" onclick={() => photoInput?.click()} disabled={!!photoBusy}>
+        <Camera size={18} /> {photoBusy === 'upload' ? t('photoUploading') : t('photoAdd')}
+      </button>
+    {/if}
     <div class="detail-header-actions">
       <button class="btn-ghost danger" onclick={openDelete}>
         <Trash2 size={18} /> {t('contactDelete')}
@@ -273,12 +278,10 @@
     {@const c = currentContact.value}
 
     <div class="detail-avatar-section">
-      {#if c.deceased && !c.photo_url}
-        <div class="detail-avatar">
-          <Skull size={38} strokeWidth={1.8} aria-label={t('contactDeceased')} />
-        </div>
-      {:else}
+      {#if c.photo_url}
         <div class="detail-avatar-wrap"><Avatar contact={c} size={80} bordered /></div>
+      {:else if c.deceased}
+        <div class="detail-deceased"><Skull size={18} strokeWidth={1.8} /> {t('contactDeceased')}</div>
       {/if}
       <input
         bind:this={photoInput}
@@ -289,16 +292,16 @@
         aria-hidden="true"
         onchange={onPhotoSelected}
       />
-      <div class="photo-actions">
-        <button class="card-action" onclick={() => photoInput?.click()} disabled={!!photoBusy}>
-          <Camera size={16} /> {photoBusy === 'upload' ? t('photoUploading') : c.photo_url ? t('photoChange') : t('photoAdd')}
-        </button>
-        {#if c.photo_url}
+      {#if c.photo_url}
+        <div class="photo-actions">
+          <button class="card-action" onclick={() => photoInput?.click()} disabled={!!photoBusy}>
+            <Camera size={16} /> {photoBusy === 'upload' ? t('photoUploading') : t('photoChange')}
+          </button>
           <button class="card-action" onclick={openPhotoRemove} disabled={!!photoBusy}>
             <Trash2 size={16} /> {photoBusy === 'remove' ? t('photoRemoving') : t('photoRemove')}
           </button>
-        {/if}
-      </div>
+        </div>
+      {/if}
       {#if photoError}
         <div class="photo-error"><ErrorNotice message={photoError} /></div>
       {/if}
@@ -344,10 +347,12 @@
           <span class="field-label">{t('contactRelationshipStatus')}</span>
           <span class="field-value">{relationshipLabel(c.relationship_status)}</span>
         </div>
+        {#if Number(c.children_count) > 0}
         <div class="field-row">
           <span class="field-label">{t('contactChildren')}</span>
           <span class="field-value">{formatValue(c.children_count)}</span>
         </div>
+        {/if}
      </div>
     </div>
 
@@ -656,6 +661,7 @@
 <style>
   .detail-avatar-wrap { margin-bottom: 12px; }
   .photo-input { display: none; }
+  .detail-deceased { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--text2); font-size: 0.875rem; }
   .photo-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
   .photo-error { width: 100%; }
   .detail-page { padding-bottom: 40px; }
