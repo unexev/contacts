@@ -1,7 +1,8 @@
+import ContactDetailSkeleton from '../../components/ContactDetailSkeleton';
 import { Ionicons } from '@expo/vector-icons';
 import { Link, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import BottomTabBar from '../../components/BottomTabBar';
 import BankAccountCard from '../../components/contact/BankAccountCard';
 import ContactInfoCard from '../../components/contact/ContactInfoCard';
@@ -16,7 +17,7 @@ import NotesCard from '../../components/contact/NotesCard';
 import OrganizationsCard from '../../components/contact/OrganizationsCard';
 import RelationshipsCard from '../../components/contact/RelationshipsCard';
 import UrlsCard from '../../components/contact/UrlsCard';
-import ContactPhoto from '../../components/contact/ContactPhoto';
+import ContactPhoto, { PhotoHeaderButton, useContactPhoto } from '../../components/contact/ContactPhoto';
 import { useAuth } from '../../utils/authContext';
 import { ContactBankAccount, ContactEmail, ContactKeyword, ContactLocation, ContactNationality, ContactNote, ContactOrganization, ContactPhone, ContactUrl, IdentityCard, Relationship, useContacts } from '../../utils/context';
 import { useI18n } from '../../utils/i18n';
@@ -53,6 +54,7 @@ export default function ContactDetailScreen() {
   const [editVisible, setEditVisible] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [collapsedKeys, setCollapsedKeys] = useState<string[]>([]);
+  const photo = useContactPhoto({ contactId: contactId ?? '', firstName: contact?.first_name ?? '', surname: contact?.surname ?? '', enabled: apiSession && !!contactId });
 
   const handleDelete = () => {
     const doDelete = async () => {
@@ -125,7 +127,7 @@ export default function ContactDetailScreen() {
   };
 
   if (loading) {
-    return <View style={styles.center}><ActivityIndicator size="large" color={colors.accent} /></View>;
+    return <ContactDetailSkeleton />;
   }
 
   if (error || !contact) {
@@ -197,7 +199,12 @@ export default function ContactDetailScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <Stack.Screen options={{
-        headerTitle: `${contact.first_name ?? ''} ${contact.surname ?? ''}`.trim(),
+        headerTitle: () => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 17, flexShrink: 1 }}>{`${contact.first_name ?? ''} ${contact.surname ?? ''}`.trim()}</Text>
+            <PhotoHeaderButton photo={photo} />
+          </View>
+        ),
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.accent,
         headerTitleStyle: { color: colors.text, fontWeight: '700' },
@@ -208,7 +215,7 @@ export default function ContactDetailScreen() {
 
         {/* Encabezado */}
         <View style={styles.headerContainer}>
-          <ContactPhoto contactId={contact.contact_id} firstName={contact.first_name ?? ''} surname={contact.surname ?? ''} enabled={apiSession} />
+          <ContactPhoto photo={photo} />
           {!!contact.deceased && (
             <View style={styles.deceasedRow} accessibilityRole="text">
               <Ionicons name="skull-outline" size={20} color={colors.destructiveText} />
