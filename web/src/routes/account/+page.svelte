@@ -1,4 +1,5 @@
 <script>
+  import PasswordInput from '$lib/components/PasswordInput.svelte';
   import { A, api, setToken, logout } from '$lib/api.svelte.js';
   import { showToast } from '$lib/toast.svelte.js';
   import { t } from '$lib/i18n.svelte.js';
@@ -110,8 +111,7 @@
   <form onsubmit={handleSubmit}>
     <div class="form-group">
       <label class="form-label" for="current-password">{t('accountCurrentPassword')}</label>
-      <input id="current-password" class="input" type="password" bind:value={currentPassword}
-        required autocomplete="current-password" />
+      <PasswordInput id="current-password" bind:value={currentPassword} required autocomplete="current-password" />
     </div>
     <div class="form-group">
       <label class="form-label" for="new-email">{t('accountNewEmail')}</label>
@@ -119,13 +119,11 @@
     </div>
     <div class="form-group">
       <label class="form-label" for="new-password">{t('accountNewPassword')}</label>
-      <input id="new-password" class="input" type="password" bind:value={newPassword}
-        autocomplete="new-password" minlength="8" />
+      <PasswordInput id="new-password" bind:value={newPassword} autocomplete="new-password" minlength="8" />
     </div>
     <div class="form-group">
       <label class="form-label" for="confirm-password">{t('accountConfirmPassword')}</label>
-      <input id="confirm-password" class="input" type="password" bind:value={confirmPassword}
-        autocomplete="new-password" />
+      <PasswordInput id="confirm-password" bind:value={confirmPassword} autocomplete="new-password" />
     </div>
 
     <button class="btn btn-primary btn-full" type="submit" disabled={loading}>
@@ -155,8 +153,7 @@
       <form onsubmit={handleDelete}>
         <div class="form-group">
           <label class="form-label" for="delete-password">{t('accountDeletePrompt')}</label>
-          <input id="delete-password" class="input" type="password" bind:value={deletePassword}
-            required autocomplete="current-password" />
+          <PasswordInput id="delete-password" bind:value={deletePassword} required autocomplete="current-password" />
         </div>
         <div class="danger-actions">
           <button class="btn btn-secondary" type="button"
