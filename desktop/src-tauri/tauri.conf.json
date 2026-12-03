@@ -1,0 +1,29 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "amichi",
+  "version": "0.1.0",
+  "identifier": "com.luserv.c0ntacts.desktop",
+  "build": {
+    "frontendDist": "../../web/build",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "pnpm --dir ../web dev",
+    "beforeBuildCommand": "pnpm --dir ../web build"
+  },
+  "app": {
+    "windows": [
+      { "title": "amichi", "width": 1100, "height": 760, "resizable": true, "fullscreen": false }
+    ],
+    "security": { "csp": "default-src 'self' ipc: http://ipc.localhost; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https:; frame-src https://accounts.google.com" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "rpm", "appimage"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}
