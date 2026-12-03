@@ -8,6 +8,8 @@
   import { goto } from '$app/navigation';
   import { ModeWatcher } from 'mode-watcher';
   import { onMount } from 'svelte';
+  import { net } from '$lib/offline.svelte.js';
+  import { warmOfflineData } from '$lib/offlineWarm.js';
   import { Users, CalendarDays, Settings } from '@lucide/svelte';
 
   let { children } = $props();
@@ -33,6 +35,10 @@
 
   onMount(() => {
     if (verifyResult) showToast(t(verifyKeys[verifyResult]), 6000);
+    if (A.token) warmOfflineData();
+    const onOnline = () => { if (A.token) warmOfflineData(); };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
   });
 
   let navItems = $derived([
@@ -53,6 +59,10 @@
 </script>
 
 <ModeWatcher themeColors={{ dark: '#000000', light: '#f2f2f7' }} />
+
+{#if net.offline && A.token}
+  <div class="offline-banner" role="status">{t('offlineBanner')}</div>
+{/if}
 
 {#if showNav}
   <nav class="topnav">
@@ -103,6 +113,7 @@
 </main>
 
 <style>
+  .offline-banner { position: sticky; top: 0; z-index: 60; padding: 8px 16px; text-align: center; font-size: 0.8125rem; font-weight: 500; background: var(--surface2); color: var(--text); border-bottom: 1px solid var(--border); }
   .topnav {
     display: none;
     position: fixed;
