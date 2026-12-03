@@ -1,6 +1,9 @@
 const BASE = (import.meta.env.DEV ? '' : (import.meta.env.VITE_API_BASE_URL || 'https://contacts-lac-three.vercel.app')).replace(/\/+$/, '');
 
 import { clearCache } from './cache.svelte.js';
+import { net } from './offline.svelte.js';
+import { saveResponse, loadResponse, clearResponses } from './offlineStore.js';
+import { offlineContactList } from './offlineQueries.js';
 
 export const A = $state({ token: '', user: null });
 
@@ -27,7 +30,7 @@ export function loadToken() {
 // ends the session and drops both.
 export function setToken(t, refreshToken = '') {
   A.token = t;
-  if (!t) clearCache();
+  if (!t) { clearCache(); clearResponses(); }
   store(TOKEN_KEY, t);
   if (!t || refreshToken) store(REFRESH_KEY, refreshToken);
 }
@@ -98,12 +101,37 @@ async function send(path, { method, headers, body, signal }) {
   return { res, raw, expired };
 }
 
+// GETs are saved so they can be answered later without a connection. Auth answers never are.
+const NO_SAVE = /^\/api\/auth\/(login|register|refresh|google|logout|resend)/;
+
+async function offlineAnswer(path, err) {
+  if (!(err instanceof TypeError)) throw err;
+  net.offline = true;
+  const saved = await loadResponse(path);
+  if (saved !== undefined) return saved;
+  if (path.startsWith('/api/contacts?')) {
+    const list = await offlineContactList(path);
+    if (list) return list;
+  }
+  throw err;
+}
+
 // keepSession: a 401 means a wrong re-entered password, not an expired session.
 export async function api(path, { method = 'GET', body, signal, keepSession = false } = {}) {
   // FormData: leave Content-Type unset so the browser adds the multipart boundary.
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const headers = isForm ? {} : { 'Content-Type': 'application/json' };
-  const { res, raw, expired } = await send(path, { method, headers, body: !body ? undefined : isForm ? body : JSON.stringify(body), signal });
+  let sent;
+  try {
+    sent = await send(path, { method, headers, body: !body ? undefined : isForm ? body : JSON.stringify(body), signal });
+  } catch (err) {
+    if (method !== 'GET') throw err;
+    const saved = await offlineAnswer(path, err);
+    return saved?.data !== undefined ? saved.data : saved;
+  }
+  net.offline = false;
+  const { res, raw, expired } = sent;
+  if (method === 'GET' && res.ok && !NO_SAVE.test(path)) saveResponse(path, raw);
   if (res.status === 401) {
     if (expired || !keepSession) setToken('');
     throw Object.assign(new Error('Invalid credentials'), { status: 401, expired });
@@ -138,7 +166,16 @@ export async function apiAll(path, { pageSize = 100 } = {}) {
 
 export async function apiRaw(path, { method = 'GET', body, signal } = {}) {
   const headers = { 'Content-Type': 'application/json' };
-  const { res, raw } = await send(path, { method, headers, body: body ? JSON.stringify(body) : undefined, signal });
+  let sent;
+  try {
+    sent = await send(path, { method, headers, body: body ? JSON.stringify(body) : undefined, signal });
+  } catch (err) {
+    if (method !== 'GET') throw err;
+    return offlineAnswer(path, err);
+  }
+  net.offline = false;
+  const { res, raw } = sent;
+  if (method === 'GET' && res.ok) saveResponse(path, raw);
   if (res.status === 401) { setToken(''); throw new Error('Invalid credentials'); }
   if (!res.ok) {
     const safeMsg = res.status === 409 ? 'Invalid request' :
