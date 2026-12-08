@@ -7,6 +7,7 @@ import BottomTabBar from '../../components/BottomTabBar';
 import BankAccountCard from '../../components/contact/BankAccountCard';
 import ContactInfoCard from '../../components/contact/ContactInfoCard';
 import DetailInfoRow from '../../components/contact/DetailInfoRow';
+import { useSharedStyles } from '../../components/contact/contactStyles';
 import LocationsCard from '../../components/contact/LocationsCard';
 import NationalitiesCard from '../../components/contact/NationalitiesCard';
 import MoreDetails from '../../components/contact/MoreDetails';
@@ -33,6 +34,7 @@ export default function ContactDetailScreen() {
   const { t, lang } = useI18n();
   const { isDesktop, isTablet, r } = useResponsive();
   const { colors } = useTheme();
+  const shared = useSharedStyles();
   const { apiSession } = useAuth();
   const { getContact, getIdentityCards, getRelationships, getContactOrganizations, getContactPhones, getContactEmails, getContactKeywords, getBankAccounts, getLocations, getNationalities, getContactNotes, getContactUrls, getMaritalStatuses, deleteContact } = useContacts();
 
@@ -238,19 +240,21 @@ export default function ContactDetailScreen() {
         </View>
 
         {/* Card detalles */}
-        <View style={[styles.card, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, shadowOpacity: 0, elevation: 0 }]}>
-          <View style={styles.cardHeader}>
-            <Text style={[styles.cardTitle, { color: colors.textSecondary }]}>{t.detail.details}</Text>
-            <View style={styles.cardActions}>
-              <Pressable accessibilityRole="button" style={[styles.editButton, { borderColor: colors.accent }]} onPress={() => setEditVisible(true)} accessibilityLabel={t.common.edit}>
-                <Text style={[styles.editButtonText, { color: colors.accent }]}>{t.common.edit}</Text>
-              </Pressable>
-            </View>
+        <View style={shared.card}>
+          <View style={shared.cardHeader}>
+            <Text style={shared.cardTitle}>{t.detail.details}</Text>
+            <Pressable accessibilityRole="button" style={shared.addButton} onPress={() => setEditVisible(true)} accessibilityLabel={t.common.edit}>
+              <View style={styles.editButtonRow}>
+                <Ionicons name="pencil" size={15} color={colors.accent} />
+                <Text style={shared.addButtonText}>{t.common.edit}</Text>
+              </View>
+            </Pressable>
           </View>
 
-          {primaryDetailRows.map(row => (
+          {primaryDetailRows.map((row, i) => (
             <DetailInfoRow
               key={row.key}
+              first={i === 0}
               label={row.label}
               value={row.value}
               helperText={row.helperText}
@@ -320,6 +324,7 @@ const styles = StyleSheet.create({
   },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   cardActions: { flexDirection: 'row', gap: 8 },
+  editButtonRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cardTitle: { fontSize: 13, fontWeight: '600', letterSpacing: 0.5, textTransform: 'uppercase' },
 
   editButton: { paddingHorizontal: 12, paddingVertical: 12, borderRadius: 8, borderWidth: 1, borderColor: '#0066D6', minHeight: 48, alignItems: 'center', justifyContent: 'center' },

@@ -89,14 +89,14 @@ export default function NationalitiesCard({ contactId, initialNationalities }: P
             </Pressable>
           </View>
           {items.map(n => (
-            <View key={n.id} style={styles.row}>
+            <View key={n.id} style={[styles.row, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]}>
               <View style={styles.info}>
                 <Text style={[styles.country, { color: colors.text }]}>{countryName(n.country_code, t.countries)}</Text>
                 {n.acquired_at ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{t.nationalities.acquiredLabel} {toDisplayDate(n.acquired_at)}</Text> : null}
                 {n.note ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{n.note}</Text> : null}
               </View>
-              <Pressable accessibilityRole="button" onPress={() => openEditModal(n)} style={styles.editBtn} accessibilityLabel={t.common.edit}>
-                <Text style={[styles.editBtnText, { color: colors.accent }]}>{t.common.edit}</Text>
+              <Pressable accessibilityRole="button" onPress={() => openEditModal(n)} style={s.iconButton} accessibilityLabel={t.common.edit}>
+                <Ionicons name="pencil" size={16} color={colors.accent} />
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => handleRemove(n)} style={s.removeBtn} accessibilityLabel={t.common.delete}>
                 <Ionicons name="close" size={20} color={colors.destructiveText} />

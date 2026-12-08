@@ -20,6 +20,8 @@ export type CedulaFilter = { mode: CedulaFilterMode };
 export type PhoneFilter = { mode: 'all' | 'with' | 'without' };
 export type RelationshipStatusFilter = 'SINGLE' | 'PARTNERED' | 'COHABITING' | 'UNSPECIFIED' | null;
 export type ChildrenFilter = { mode: 'all' | 'with' | 'without' };
+/** Ages in whole years, both ends included; a missing end is open. `{}` is off. */
+export type AgeRange = { min?: number; max?: number };
 
 // Backward-compat alias
 export type DocumentFilterMode = CedulaFilterMode;
@@ -62,13 +64,12 @@ export function getGenderFilterOptions(t: any): { value: GenderFilter; label: st
   ];
 }
 
-export function parseBirthdateToAge(birthdate?: string | null): number | null {
+export function parseBirthdateToAge(birthdate?: string | null, today = new Date()): number | null {
   if (!birthdate) return null;
   const parsed = parseDate(birthdate);
   if (!parsed) return null;
   const { day: d, month: m, year: y } = parsed;
 
-  const today = new Date();
   let age = today.getFullYear() - y;
   if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) age--;
   return age;
@@ -144,6 +145,34 @@ export function applyAgeFilter(contacts: ContactListItem[], op: AgeOp, value: nu
     if (op === 'gte') return age >= value;
     if (op === 'lte') return age <= value;
     return false;
+  });
+}
+
+/**
+ * Digits to look for in stored phone numbers when a search term looks like one (3+ digits, only
+ * phone punctuation). Leading zeros are dropped so 0991234567 also finds +593 99 123 4567.
+ */
+export function phoneSearchDigits(term: string): string | null {
+  if (!/^[+\d\s().-]+$/.test(term)) return null;
+  const digits = term.replace(/\D/g, '');
+  if (digits.length < 3) return null;
+  const significant = digits.replace(/^0+/, '');
+  return significant.length >= 2 ? significant : null;
+}
+
+export function isAgeRangeActive(range: AgeRange | null | undefined): boolean {
+  return range?.min != null || range?.max != null;
+}
+
+/** Keeps the contacts whose age is within the range; without a birthdate they are left out while it is on. */
+export function filterContactsByAgeRange(list: ContactListItem[], range: AgeRange, today = new Date()): ContactListItem[] {
+  if (!isAgeRangeActive(range)) return list;
+  let lo = range.min ?? -Infinity;
+  let hi = range.max ?? Infinity;
+  if (lo > hi) [lo, hi] = [hi, lo];
+  return list.filter(c => {
+    const age = parseBirthdateToAge(c.birthdate, today);
+    return age !== null && age >= lo && age <= hi;
   });
 }
 

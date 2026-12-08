@@ -66,3 +66,15 @@ test('filterContactsByChildren splits by count and unknown matches neither side'
   assert.deepEqual(ids(filterContactsByChildren(familyList, { mode: 'with' })), ['a']);
   assert.deepEqual(ids(filterContactsByChildren(familyList, { mode: 'without' })), ['b']);
 });
+
+test('phoneSearchDigits turns a number-like term into comparable digits', async () => {
+  const { phoneSearchDigits } = await import('../utils/contactList.ts');
+  assert.equal(phoneSearchDigits('0991234567'), '991234567');
+  assert.equal(phoneSearchDigits('+593 99'), '59399');
+  assert.equal(phoneSearchDigits('(099)-123'), '99123');
+  assert.equal(phoneSearchDigits('123'), '123');
+  assert.equal(phoneSearchDigits('12'), null);
+  assert.equal(phoneSearchDigits('ana'), null);
+  assert.equal(phoneSearchDigits('ana123'), null);
+  assert.equal(phoneSearchDigits('000'), null);
+});

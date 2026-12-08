@@ -4,7 +4,7 @@
  * run under `node --test`; anything unknown or malformed falls back to defaults.
  */
 import type {
-  ChildrenFilter, CedulaFilter, GenderFilter, MaritalStatusFilter, OrganizationFilter,
+  AgeRange, ChildrenFilter, CedulaFilter, GenderFilter, MaritalStatusFilter, OrganizationFilter,
   PhoneFilter, RelationshipStatusFilter, SortKey,
 } from './contactList';
 
@@ -20,6 +20,7 @@ export interface ListView {
   maritalStatusFilter: MaritalStatusFilter;
   relationshipFilter: RelationshipStatusFilter;
   childrenFilter: ChildrenFilter;
+  ageRange: AgeRange;
 }
 
 export const DEFAULT_VIEW: ListView = {
@@ -32,6 +33,7 @@ export const DEFAULT_VIEW: ListView = {
   maritalStatusFilter: { mode: 'all' },
   relationshipFilter: null,
   childrenFilter: { mode: 'all' },
+  ageRange: {},
 };
 
 const SORT_KEYS: SortKey[] = ['first_name', 'surname', 'age_asc', 'age_desc', 'insertion_desc', 'insertion_asc'];
@@ -39,6 +41,18 @@ const TRI = ['all', 'with', 'without'] as const;
 const GENDERS = ['MALE', 'FEMALE', 'UNSPECIFIED'];
 const RELATIONSHIPS = ['SINGLE', 'PARTNERED', 'COHABITING', 'UNSPECIFIED'];
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+const age = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 150 ? (v as number) : undefined;
+
+/** Only plausible whole ages survive; an end that does not is dropped. */
+function ageRangeOf(v: any): AgeRange {
+  const out: AgeRange = {};
+  const min = age(v?.min);
+  const max = age(v?.max);
+  if (min !== undefined) out.min = min;
+  if (max !== undefined) out.max = max;
+  return out;
+}
 
 const tri = (v: unknown) => (TRI as readonly unknown[]).includes(v) ? (v as 'all' | 'with' | 'without') : 'all';
 
@@ -69,6 +83,7 @@ export function sanitizeView(raw: unknown): ListView {
     maritalStatusFilter: specificFilter(r.maritalStatusFilter, 'statusId'),
     relationshipFilter: RELATIONSHIPS.includes(r.relationshipFilter) ? r.relationshipFilter : null,
     childrenFilter: triFilter(r.childrenFilter),
+    ageRange: ageRangeOf(r.ageRange),
   };
 }
 

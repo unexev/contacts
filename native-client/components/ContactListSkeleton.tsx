@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
+import React from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '../utils/authContext';
+import { useSkeletonPulse } from './useSkeletonPulse';
 import { useI18n } from '../utils/i18n';
 import { useTheme } from '../utils/theme';
 
@@ -11,28 +13,15 @@ const ROWS = [
 export default function ContactListSkeleton() {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const pulse = useRef(new Animated.Value(0.45)).current;
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (reduceMotion) return;
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 0.45, duration: 700, useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [pulse, reduceMotion]);
-
+  const opacity = useSkeletonPulse();
   const block = { backgroundColor: colors.border };
-  const opacity = reduceMotion ? 0.6 : pulse;
+  // With an account the only long wait is the first download.
+  const { apiSession } = useAuth();
+  const message = apiSession ? t.login.firstLoad : null;
 
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={t.config.loading} importantForAccessibility="yes">
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={message ?? t.config.loading} importantForAccessibility="yes">
+      {message && <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>}
       {ROWS.map(([nameWidth, lineWidth], i) => (
         <Animated.View key={i} style={[styles.row, { backgroundColor: colors.surface, opacity }]}>
           <View style={[styles.avatar, block]} />
@@ -47,6 +36,7 @@ export default function ContactListSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  message: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, paddingVertical: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 68 },
   avatar: { width: 44, height: 44, borderRadius: 22 },
   lines: { flex: 1, gap: 8 },

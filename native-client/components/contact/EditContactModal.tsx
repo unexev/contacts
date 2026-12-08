@@ -114,7 +114,7 @@ export default function EditContactModal({ visible, contact, onClose, onSaved }:
                     style={[styles.genderChip, { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }, gender === g && [styles.genderChipSelected, { borderColor: colors.accentFill }, { backgroundColor: colors.accentFill }]]}
                     onPress={() => setGender(prev => prev === g ? null : g)}
                   >
-                    <Text style={[styles.genderChipText, gender === g && styles.genderChipTextSelected]}>
+                    <Text style={[styles.genderChipText, { color: colors.text }, gender === g && styles.genderChipTextSelected]}>
                       {g === 'MALE' ? t.contacts.male : t.contacts.female}
                     </Text>
                   </Pressable>
@@ -145,7 +145,7 @@ export default function EditContactModal({ visible, contact, onClose, onSaved }:
                     style={[styles.genderChip, { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }, styles.relationshipChip, relationshipStatus === rs && [styles.genderChipSelected, { borderColor: colors.accentFill }, { backgroundColor: colors.accentFill }]]}
                     onPress={() => setRelationshipStatus(prev => prev === rs ? null : rs)}
                   >
-                    <Text numberOfLines={2} style={[styles.genderChipText, styles.relationshipChipText, relationshipStatus === rs && styles.genderChipTextSelected]}>
+                    <Text numberOfLines={2} style={[styles.genderChipText, { color: colors.text }, styles.relationshipChipText, relationshipStatus === rs && styles.genderChipTextSelected]}>
                       {rs === 'SINGLE' ? t.contacts.relationshipSingle : rs === 'PARTNERED' ? t.contacts.relationshipPartnered : t.contacts.relationshipCohabiting}
                     </Text>
                   </Pressable>

@@ -31,12 +31,15 @@ import {
   ContactListItem,
   filterContactsByCedula,
   filterContactsByChildren,
+  filterContactsByAgeRange,
+  isAgeRangeActive,
   filterContactsByGender,
   filterContactsByMaritalStatus,
   filterContactsByOrganization,
   filterContactsByPhone,
   filterContactsByRelationshipStatus,
   ChildrenFilter,
+  AgeRange,
   RelationshipStatusFilter,
   GenderFilter,
   getGenderFilterOptions,
@@ -62,7 +65,9 @@ import { MaritalStatus, useContacts } from '../../utils/context';
 import ContactAvatar from '../../components/ContactAvatar';
 import { useAuth } from '../../utils/authContext';
 import { requestApi } from '../../utils/apiClient';
-import { photoUrlsFrom } from '../../utils/photoApi';
+import { loadPhotoUrlPages } from '../../utils/photoApi';
+
+const PHOTO_URLS_KEY = 'contacts_photo_urls';
 import { showError } from '../../utils/showError';
 import { useToast } from '../../utils/toast';
 import { useTheme } from '../../utils/theme';
@@ -95,6 +100,9 @@ export default function HomeScreen() {
   const [maritalStatusFilter, setMaritalStatusFilter] = useState<MaritalStatusFilter>({ mode: 'all' });
   const [relationshipFilter, setRelationshipFilter] = useState<RelationshipStatusFilter>(null);
   const [childrenFilter, setChildrenFilter] = useState<ChildrenFilter>({ mode: 'all' });
+  const [ageRange, setAgeRange] = useState<AgeRange>({});
+  // "Range" picked but no age typed yet: keep the inputs open without filtering anything.
+  const [ageRangeOpen, setAgeRangeOpen] = useState(false);
 
   const [firstName, setFirstName] = useState('');
   const [middleName, setMiddleName] = useState('');
@@ -119,10 +127,23 @@ export default function HomeScreen() {
   const { apiSession } = useAuth();
   // Photos are not part of the local data: the signed URLs come from the API and expire after an hour.
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const photoLoadId = useRef(0);
   const loadPhotoUrls = useCallback(async () => {
+    const loadId = ++photoLoadId.current;
     if (!apiSession) { setPhotoUrls({}); return; }
-    const res = await requestApi('/api/contacts?limit=100000');
-    if (res.status === 200) setPhotoUrls(photoUrlsFrom(res.data));
+    // The last known URLs show at once (the image cache serves them by key); the fresh ones replace them.
+    try {
+      const saved = await AsyncStorage.getItem(PHOTO_URLS_KEY);
+      if (saved && loadId === photoLoadId.current) setPhotoUrls((prev) => (Object.keys(prev).length ? prev : JSON.parse(saved)));
+    } catch {}
+    const { urls, complete } = await loadPhotoUrlPages(
+      (offset, limit) => requestApi(`/api/contacts?limit=${limit}&offset=${offset}`),
+      (page) => { if (loadId === photoLoadId.current) setPhotoUrls((prev) => ({ ...prev, ...page })); },
+    );
+    if (!complete) { console.warn('photo urls: the contact list could not be read completely'); return; }
+    if (loadId !== photoLoadId.current) return;
+    setPhotoUrls(urls);
+    try { await AsyncStorage.setItem(PHOTO_URLS_KEY, JSON.stringify(urls)); } catch {}
   }, [apiSession]);
   const { isDesktop, isTablet, r } = useResponsive();
   const { colors } = useTheme();
@@ -199,6 +220,7 @@ export default function HomeScreen() {
         setMaritalStatusFilter(saved.maritalStatusFilter);
         setRelationshipFilter(saved.relationshipFilter);
         setChildrenFilter(saved.childrenFilter);
+        setAgeRange(saved.ageRange);
         setViewReady(true);
       });
     return () => { cancelled = true; };
@@ -209,22 +231,23 @@ export default function HomeScreen() {
     if (!viewReady) return;
     AsyncStorage.setItem(VIEW_STORAGE_KEY, serializeView({
       sortKey, genderFilter, birthdateFilter, cedulaFilter, phoneFilter, organizationFilter,
-      maritalStatusFilter, relationshipFilter, childrenFilter,
+      maritalStatusFilter, relationshipFilter, childrenFilter, ageRange,
     })).catch(() => {});
   }, [viewReady, sortKey, genderFilter, birthdateFilter, cedulaFilter, phoneFilter, organizationFilter,
-    maritalStatusFilter, relationshipFilter, childrenFilter]);
+    maritalStatusFilter, relationshipFilter, childrenFilter, ageRange]);
 
   // A remembered organization or marital status may no longer exist: drop it instead of
   // showing an empty list with no way to tell why.
   React.useEffect(() => {
-    if (organizationsLoaded && organizationFilter.mode === 'specific'
+    // 'specific' with nothing picked yet is the picker being open, not a stale choice.
+    if (organizationsLoaded && organizationFilter.mode === 'specific' && organizationFilter.organizationId
       && !organizations.some(o => o.organization_id === organizationFilter.organizationId)) {
       setOrganizationFilter({ mode: 'all' });
     }
   }, [organizationsLoaded, organizations, organizationFilter]);
 
   React.useEffect(() => {
-    if (maritalStatuses.length > 0 && maritalStatusFilter.mode === 'specific'
+    if (maritalStatuses.length > 0 && maritalStatusFilter.mode === 'specific' && maritalStatusFilter.statusId
       && !maritalStatuses.some(m => m.status_id === maritalStatusFilter.statusId)) {
       setMaritalStatusFilter({ mode: 'all' });
     }
@@ -304,7 +327,8 @@ export default function HomeScreen() {
   const maritalFiltered = filterContactsByMaritalStatus(organizationFiltered, maritalStatusFilter);
   const relationshipFiltered = filterContactsByRelationshipStatus(maritalFiltered, relationshipFilter);
   const childrenFiltered = filterContactsByChildren(relationshipFiltered, childrenFilter);
-  const filteredContacts = sortContacts(childrenFiltered, sortKey);
+  const ageFiltered = filterContactsByAgeRange(childrenFiltered, ageRange);
+  const filteredContacts = sortContacts(ageFiltered, sortKey);
 
   const sections = React.useMemo(() => {
     if (filteredContacts.length === 0) return [];
@@ -332,6 +356,8 @@ export default function HomeScreen() {
     setMaritalStatusFilter({ mode: 'all' });
     setRelationshipFilter(null);
     setChildrenFilter({ mode: 'all' });
+    setAgeRange({});
+    setAgeRangeOpen(false);
   };
 
   const openFilters = () => {
@@ -347,7 +373,56 @@ export default function HomeScreen() {
       { key: 'with', label: withLabel },
       { key: 'without', label: withoutLabel },
     ];
+    const ageActive = isAgeRangeActive(ageRange);
+    const { min, max } = ageRange;
+    const ageRangeLabel = !ageActive ? t.contacts.ageFilterRange
+      : min != null && max != null ? (min === max ? String(min) : `${Math.min(min, max)}–${Math.max(min, max)}`)
+      : min != null ? `≥ ${min}` : `≤ ${max}`;
+    const setAgeEnd = (end: 'min' | 'max', text: string) => {
+      const digits = text.replace(/\D/g, '').slice(0, 3);
+      setAgeRange(prev => {
+        const next = { ...prev };
+        if (digits) next[end] = Math.min(parseInt(digits, 10), 150); else delete next[end];
+        return next;
+      });
+    };
     const person: FilterGroup[] = [
+      {
+        key: 'age',
+        label: t.contacts.ageFilter,
+        selectedKey: ageActive || ageRangeOpen ? 'range' : 'all',
+        options: [
+          { key: 'all', label: t.contacts.all },
+          { key: 'range', label: ageRangeLabel },
+        ],
+        onSelect: key => {
+          setAgeRangeOpen(key === 'range');
+          if (key !== 'range') setAgeRange({});
+        },
+        extra: ageActive || ageRangeOpen ? (
+          <View style={styles.ageRangeWrapper}>
+            <View style={styles.ageRangeRow}>
+              {(['min', 'max'] as const).map(end => (
+                <View key={end} style={styles.ageRangeField}>
+                  <Text style={[styles.ageRangeLabel, { color: colors.textSecondary }]}>{end === 'min' ? t.contacts.ageFrom : t.contacts.ageTo}</Text>
+                  <TextInput
+                    style={[styles.ageRangeInput, { color: colors.text, backgroundColor: colors.surface2, borderColor: colors.border }]}
+                    value={ageRange[end] != null ? String(ageRange[end]) : ''}
+                    onChangeText={text => setAgeEnd(end, text)}
+                    keyboardType="number-pad"
+                    inputMode="numeric"
+                    maxLength={3}
+                    placeholder={end === 'min' ? '23' : '24'}
+                    placeholderTextColor={colors.textTertiary}
+                    accessibilityLabel={`${t.contacts.ageFilter}: ${end === 'min' ? t.contacts.ageFrom : t.contacts.ageTo}`}
+                  />
+                </View>
+              ))}
+            </View>
+            <Text style={[styles.ageRangeHint, { color: colors.textSecondary }]}>{t.contacts.ageFilterHint}</Text>
+          </View>
+        ) : undefined,
+      },
       {
         key: 'marital',
         label: t.contacts.maritalFilter,
@@ -440,7 +515,7 @@ export default function HomeScreen() {
       { title: t.contactList.filterSectionPerson, groups: person },
       { title: t.contactList.filterSectionData, groups: data },
     ];
-  }, [t, lang, maritalStatuses, maritalStatusFilter, relationshipFilter, childrenFilter, genderFilter, genderFilterOptions,
+  }, [t, lang, colors, ageRange, ageRangeOpen, maritalStatuses, maritalStatusFilter, relationshipFilter, childrenFilter, genderFilter, genderFilterOptions,
       phoneFilter, cedulaFilter, birthdateFilter, organizationFilter, organizations]);
 
   const activeFilterGroups = React.useMemo(
@@ -830,7 +905,7 @@ export default function HomeScreen() {
                     style={[styles.genderChip, { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }, gender === g && [styles.genderChipSelected, { backgroundColor: colors.accentFill }]]}
                     onPress={() => setGender(prev => prev === g ? null : g)}
                   >
-                    <Text style={[styles.genderChipText, gender === g && styles.genderChipTextSelected]}>
+                    <Text style={[styles.genderChipText, { color: colors.text }, gender === g && styles.genderChipTextSelected]}>
                       {g === 'MALE' ? t.contacts.male : t.contacts.female}
                     </Text>
                   </Pressable>
@@ -865,7 +940,7 @@ export default function HomeScreen() {
                     style={[styles.genderChip, { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }, styles.relationshipChip, relationshipStatus === rs && [styles.genderChipSelected, { backgroundColor: colors.accentFill }]]}
                     onPress={() => setRelationshipStatus(prev => prev === rs ? null : rs)}
                   >
-                    <Text numberOfLines={2} style={[styles.genderChipText, styles.relationshipChipText, relationshipStatus === rs && styles.genderChipTextSelected]}>
+                    <Text numberOfLines={2} style={[styles.genderChipText, { color: colors.text }, styles.relationshipChipText, relationshipStatus === rs && styles.genderChipTextSelected]}>
                       {rs === 'SINGLE' ? t.contacts.relationshipSingle : rs === 'PARTNERED' ? t.contacts.relationshipPartnered : t.contacts.relationshipCohabiting}
                     </Text>
                   </Pressable>
@@ -889,7 +964,7 @@ export default function HomeScreen() {
                 <View style={[styles.docToggleBox, hasDoc && [styles.docToggleBoxActive, { borderColor: colors.accentFill }, { backgroundColor: colors.accentFill }]]}>
                   {hasDoc && <Ionicons name="checkmark" size={14} color={colors.surface} />}
                 </View>
-                <Text style={styles.docToggleLabel}>{t.contacts.hasDoc}</Text>
+                <Text style={[styles.docToggleLabel, { color: colors.text }, { color: colors.text }]}>{t.contacts.hasDoc}</Text>
               </Pressable>
 
               {hasDoc && (
@@ -1068,6 +1143,12 @@ const styles = StyleSheet.create({
   // Sort / filter modals
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
   orgPickerWrapper: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
+  ageRangeWrapper: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, gap: 8 },
+  ageRangeRow: { flexDirection: 'row', gap: 12 },
+  ageRangeField: { flex: 1, gap: 4 },
+  ageRangeLabel: { fontSize: 13 },
+  ageRangeInput: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
+  ageRangeHint: { fontSize: 12 },
   moreButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
   sortSheet: {
     width: '92%',

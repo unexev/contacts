@@ -122,15 +122,15 @@ export default function BankAccountCard({ contactId, initialAccounts }: Props) {
             </Pressable>
           </View>
           {accounts.map(acc => (
-            <View key={acc.id} style={styles.row}>
+            <View key={acc.id} style={[styles.row, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]}>
               <View style={styles.info}>
                 {acc.bank_name ? <Text style={[styles.bankName, { color: colors.textSecondary }]}>{acc.bank_name}</Text> : null}
-                <Text style={styles.accountNumber}>{acc.account_number}</Text>
-                {acc.account_type ? <Text style={styles.meta}>{acc.account_type}</Text> : null}
-                {acc.label ? <Text style={styles.meta}>{acc.label}</Text> : null}
+                <Text style={[styles.accountNumber, { color: colors.text }, { color: colors.text }]}>{acc.account_number}</Text>
+                {acc.account_type ? <Text style={[styles.meta, { color: colors.textSecondary }, { color: colors.textSecondary }]}>{acc.account_type}</Text> : null}
+                {acc.label ? <Text style={[styles.meta, { color: colors.textSecondary }, { color: colors.textSecondary }]}>{acc.label}</Text> : null}
               </View>
-              <Pressable accessibilityRole="button" onPress={() => openEditModal(acc)} style={styles.editBtn} accessibilityLabel={t.common.edit}>
-                <Text style={[styles.editBtnText, { color: colors.accent }]}>{t.common.edit}</Text>
+              <Pressable accessibilityRole="button" onPress={() => openEditModal(acc)} style={s.iconButton} accessibilityLabel={t.common.edit}>
+                <Ionicons name="pencil" size={16} color={colors.accent} />
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => handleRemove(acc)} style={s.removeBtn} accessibilityLabel={t.common.delete}>
                 <Ionicons name="close" size={20} color={colors.destructiveText} />
@@ -156,7 +156,7 @@ export default function BankAccountCard({ contactId, initialAccounts }: Props) {
               {bankSuggestions.length > 0 && (
                 <View style={[styles.suggestions, { borderColor: colors.inputBorder }]}>
                   {bankSuggestions.map(sg => (
-                    <Pressable accessibilityRole="button" key={sg} style={styles.suggestionRow} onPress={() => { setBankName(sg); setBankSuggestions([]); }}>
+                    <Pressable accessibilityRole="button" key={sg} style={[styles.suggestionRow, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]} onPress={() => { setBankName(sg); setBankSuggestions([]); }}>
                       <Text style={[styles.suggestionText, { color: colors.accent }]}>{sg}</Text>
                     </Pressable>
                   ))}
@@ -180,7 +180,7 @@ export default function BankAccountCard({ contactId, initialAccounts }: Props) {
               {typeSuggestions.length > 0 && (
                 <View style={[styles.suggestions, { borderColor: colors.inputBorder }]}>
                   {typeSuggestions.map(sg => (
-                    <Pressable accessibilityRole="button" key={sg} style={styles.suggestionRow} onPress={() => { setAccountType(sg); setTypeSuggestions([]); }}>
+                    <Pressable accessibilityRole="button" key={sg} style={[styles.suggestionRow, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]} onPress={() => { setAccountType(sg); setTypeSuggestions([]); }}>
                       <Text style={[styles.suggestionText, { color: colors.accent }]}>{sg}</Text>
                     </Pressable>
                   ))}

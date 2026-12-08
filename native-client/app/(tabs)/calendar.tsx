@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import CalendarSkeleton from '../../components/CalendarSkeleton';
 import { displayName, MONTH_NAMES_EN, MONTH_NAMES_ES, parseBirthdate } from '../../utils/contactUtils';
 import { useContacts } from '../../utils/context';
 import { type T, useI18n } from '../../utils/i18n';
@@ -30,7 +31,7 @@ const DAY_HEADERS = (t: T['calendar']): string[] => [
 
 export default function CalendarScreen() {
   const { lang, t } = useI18n();
-  const { contacts } = useContacts();
+  const { contacts, contactsLoading } = useContacts();
   const router = useRouter();
   const { width, isDesktop, isTablet, r } = useResponsive();
   const { colors } = useTheme();
@@ -136,7 +137,7 @@ export default function CalendarScreen() {
         ))}
       </View>
 
-      <ScrollView contentContainerStyle={styles.grid}>
+      {contactsLoading ? <CalendarSkeleton /> : <ScrollView contentContainerStyle={styles.grid}>
         {rows.map((row, ri) => (
           <View key={ri} style={styles.row}>
             {row.map((day, ci) => {
@@ -177,7 +178,7 @@ export default function CalendarScreen() {
             })}
           </View>
         ))}
-      </ScrollView>
+      </ScrollView>}
 
       {monthlyBirthdaysTotal > 0 && (
         <View style={[styles.legend, { borderTopColor: colors.separator, backgroundColor: colors.surface }]}>
@@ -252,18 +253,18 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   cell: { alignItems: 'center', justifyContent: 'center', borderRadius: 8, marginVertical: 3 },
   cellToday: { backgroundColor: '#1a73e8' },
-  cellHasBday: { backgroundColor: '#fff8ee', borderWidth: 1, borderColor: '#f5a62360' },
+  cellHasBday: { backgroundColor: '#E8F1FC', borderWidth: 1, borderColor: '#0066CC4D' },
   dayNum: { fontSize: 14, fontWeight: '600', color: '#333' },
   dayNumToday: { color: '#fff' },
   dayNumEmpty: { color: '#ccc', fontWeight: '400' },
   dotsRow: { flexDirection: 'row', gap: 2, marginTop: 2 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#f5a623' },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#0066CC' },
   dotToday: { backgroundColor: '#fff' },
   legend: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#eee', backgroundColor: '#fff',
   },
-  legendDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#f5a623' },
+  legendDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#0066CC' },
   legendText: { fontSize: 12, color: '#888' },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   overlayCentered: { justifyContent: 'center', alignItems: 'center' },

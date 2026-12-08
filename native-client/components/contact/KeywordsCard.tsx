@@ -90,7 +90,7 @@ export default function KeywordsCard({ contactId, initialKeywords }: Props) {
           <View style={[styles.inputChip, { borderColor: colors.accent }, { backgroundColor: colors.bg }]}>
             <TextInput accessibilityLabel={t.keywords.placeholder}
               ref={inputRef}
-              style={styles.inputChipText}
+              style={[styles.inputChipText, { color: colors.text }, { color: colors.text }]}
               value={input}
               onChangeText={setInput}
               placeholder={t.keywords.placeholder}

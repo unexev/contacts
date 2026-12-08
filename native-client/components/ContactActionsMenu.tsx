@@ -1,8 +1,9 @@
 import { useToast } from '../utils/toast';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Alert, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Modal, Pressable, StyleSheet, Text, View, Platform } from 'react-native';
 import { copyToClipboard } from '../utils/clipboard';
+import { openWhatsApp } from '../utils/whatsapp';
 import { contactActions, type ContactActionKey } from '../utils/contactActions';
 import { useI18n } from '../utils/i18n';
 import { useTheme } from '../utils/theme';
@@ -43,6 +44,9 @@ export default function ContactActionsMenu({ visible, name, phone, email, canCal
       if (key === 'copy') {
         await copyToClipboard(phone);
         showToast(t.contactList.actionCopied);
+      } else if (key === 'whatsapp' && url && Platform.OS === 'android') {
+        const apps = t.contactInfo.phoneActions;
+        await openWhatsApp(url, { title: t.contactList.actionWhatsApp, whatsapp: apps.whatsapp, whatsappBusiness: apps.whatsappBusiness, cancel: t.common.cancel, error: t.common.error, failed: t.contactList.actionOpenFailed });
       } else if (url) {
         await Linking.openURL(url);
       }

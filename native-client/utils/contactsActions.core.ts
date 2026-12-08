@@ -4,6 +4,7 @@ import { toUpper } from './contactUtils';
 import type { CreateContactsActionsParams } from './contactsActionsShared';
 import type { Contact, ContactInput, ContactsContextType } from './contactsTypes';
 import { PRIMARY_CONTACT_COLUMNS } from './contactActions';
+import { phoneSearchDigits } from './contactList';
 
 function generateId(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -88,13 +89,18 @@ export function createContactsCoreActions({
             const tokens = query.trim().split(/\s+/).filter(Boolean);
             if (tokens.length === 0) return [];
 
-            const tokenConditions = tokens.map(() =>
+            // A number-like term also matches the contact's phones, compared digits only.
+            const phoneDigits = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p.phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', ''), '.', ''), char(160), '')";
+            const tokenConditions = tokens.map(token =>
                 `(c.first_name LIKE ? OR c.middle_name LIKE ? OR c.surname LIKE ?
-                  OR ck.keyword LIKE ? OR o.name LIKE ? OR co.achievement LIKE ? OR co.date LIKE ?)`
+                  OR ck.keyword LIKE ? OR o.name LIKE ? OR co.achievement LIKE ? OR co.date LIKE ?${phoneSearchDigits(token)
+                    ? ` OR EXISTS (SELECT 1 FROM contact_phone p WHERE p.contact_id = c.contact_id AND ${phoneDigits} LIKE ?)`
+                    : ''})`
             ).join(' AND ');
             const params = tokens.flatMap(token => {
                 const q = `%${token.toUpperCase()}%`;
-                return [q, q, q, q, q, q, q];
+                const digits = phoneSearchDigits(token);
+                return digits ? [q, q, q, q, q, q, q, `%${digits}%`] : [q, q, q, q, q, q, q];
             });
 
             const matchCondition = tokens.map(() =>

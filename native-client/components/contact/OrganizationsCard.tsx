@@ -126,10 +126,10 @@ export default function OrganizationsCard({ contactId, birthdate, initialOrganiz
             if (!b.date) return -1;
             return (dateSortKey(a.date) ?? 0) - (dateSortKey(b.date) ?? 0);
           }).map(org => (
-            <View key={org.id} style={styles.orgRow}>
+            <View key={org.id} style={[styles.orgRow, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]}>
               <View style={styles.orgInfo}>
-                <Text style={styles.orgName}>{org.organization_name}</Text>
-                {org.achievement ? <Text style={styles.orgAchievement}>{org.achievement}</Text> : null}
+                <Text style={[styles.orgName, { color: colors.text }, { color: colors.text }]}>{org.organization_name}</Text>
+                {org.achievement ? <Text style={[styles.orgAchievement, { color: colors.text }, { color: colors.text }]}>{org.achievement}</Text> : null}
                 {org.date ? (
                   <Text style={[styles.orgDate, { color: colors.textSecondary }]}>
                     {toDisplayDate(org.date)}
@@ -146,8 +146,8 @@ export default function OrganizationsCard({ contactId, birthdate, initialOrganiz
                   </Text>
                 ) : null}
               </View>
-              <Pressable accessibilityRole="button" onPress={() => openEditModal(org)} style={styles.editBtn} accessibilityLabel={t.common.edit}>
-                <Text style={[styles.editBtnText, { color: colors.accent }]}>{t.common.edit}</Text>
+              <Pressable accessibilityRole="button" onPress={() => openEditModal(org)} style={s.iconButton} accessibilityLabel={t.common.edit}>
+                <Ionicons name="pencil" size={16} color={colors.accent} />
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => handleRemove(org)} style={s.removeBtn} accessibilityLabel={t.common.delete}>
                 <Ionicons name="close" size={20} color={colors.destructiveText} />
@@ -174,7 +174,7 @@ export default function OrganizationsCard({ contactId, birthdate, initialOrganiz
               {suggestions.length > 0 && (
                 <View style={[styles.suggestions, { borderColor: colors.inputBorder }]}>
                   {suggestions.map((sg, i) => (
-                    <Pressable accessibilityRole="button" key={`${i}-${sg}`} style={styles.suggestionRow} onPress={() => { setOrgName(sg); setSuggestions([]); }}>
+                    <Pressable accessibilityRole="button" key={`${i}-${sg}`} style={[styles.suggestionRow, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]} onPress={() => { setOrgName(sg); setSuggestions([]); }}>
                       <Text style={[styles.suggestionText, { color: colors.accent }]}>{sg}</Text>
                     </Pressable>
                   ))}
@@ -189,7 +189,7 @@ export default function OrganizationsCard({ contactId, birthdate, initialOrganiz
               {achievementSuggestions.length > 0 && (
                 <View style={[styles.suggestions, { borderColor: colors.inputBorder }]}>
                   {achievementSuggestions.map((sg, i) => (
-                    <Pressable accessibilityRole="button" key={`${i}-${sg}`} style={styles.suggestionRow} onPress={() => { setAchievement(sg); setAchievementSuggestions([]); }}>
+                    <Pressable accessibilityRole="button" key={`${i}-${sg}`} style={[styles.suggestionRow, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]} onPress={() => { setAchievement(sg); setAchievementSuggestions([]); }}>
                       <Text style={[styles.suggestionText, { color: colors.accent }]}>{sg}</Text>
                     </Pressable>
                   ))}

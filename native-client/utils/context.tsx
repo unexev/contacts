@@ -71,10 +71,12 @@ export function ContactsProvider({ children }: { children: ReactNode }) {
     // Corre al iniciar sesión, al abrir la app con una sesión guardada y al volver a primer plano.
     const { apiSession } = useAuth();
     const apiSyncing = useRef(false);
+    const [syncRunning, setSyncRunning] = useState(false);
 
     const runApiSync = useCallback(async () => {
         if (apiSyncing.current) return;
         apiSyncing.current = true;
+        setSyncRunning(true);
         try {
             const res = await syncNowApi();
             if (res.error) console.warn('[apiSync] sync falló:', res.error);
@@ -83,6 +85,7 @@ export function ContactsProvider({ children }: { children: ReactNode }) {
             console.warn('[apiSync] sync falló:', e);
         } finally {
             apiSyncing.current = false;
+            setSyncRunning(false);
         }
     }, [fetchContacts]);
 
@@ -104,9 +107,10 @@ export function ContactsProvider({ children }: { children: ReactNode }) {
 
     const value = useMemo<ContactsContextType>(() => ({
         contacts,
-        contactsLoading,
+        // The local read is instant: on a first sign-in the wait is the download, with nothing to show yet.
+        contactsLoading: contactsLoading || (syncRunning && contacts.length === 0),
         ...actions,
-    }), [contacts, contactsLoading, actions]);
+    }), [contacts, contactsLoading, syncRunning, actions]);
 
     return (
         <ContactsContext.Provider value={value}>

@@ -48,3 +48,23 @@ export function photoUrlsFrom(data: unknown): Record<string, string> {
 export function photoCacheKey(url: string): string {
   return url.split('#')[0].split('?')[0];
 }
+
+/**
+ * Reads the contact list page by page and collects the photo URLs, reporting each page as it arrives
+ * so a slow or failed page does not hold back the rest. `complete` is false when a page failed.
+ */
+export async function loadPhotoUrlPages(
+  fetchPage: (offset: number, limit: number) => Promise<{ status: number; data?: unknown }>,
+  onPage: (urls: Record<string, string>) => void,
+  pageSize = 100,
+): Promise<{ urls: Record<string, string>; complete: boolean }> {
+  const urls: Record<string, string> = {};
+  for (let offset = 0; ; offset += pageSize) {
+    const res = await fetchPage(offset, pageSize);
+    if (res.status !== 200 || !Array.isArray(res.data)) return { urls, complete: false };
+    const page = photoUrlsFrom(res.data);
+    Object.assign(urls, page);
+    onPage(page);
+    if (res.data.length < pageSize) return { urls, complete: true };
+  }
+}

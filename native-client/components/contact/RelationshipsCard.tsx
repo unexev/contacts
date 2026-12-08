@@ -94,14 +94,14 @@ export default function RelationshipsCard({ contactId, initialRelationships, onN
           </Pressable>
         </View>
         {relationships.map(rel => (
-            <View key={rel.id} style={styles.relRow}>
+            <View key={rel.id} style={[styles.relRow, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]}>
               <Pressable accessibilityRole="button" style={styles.relAvatar} onPress={() => onNavigate(rel.related_contact_id)}>
                 <Text style={styles.relAvatarText}>
                   {rel.first_name?.[0]?.toUpperCase()}{rel.surname?.[0]?.toUpperCase()}
                 </Text>
               </Pressable>
               <Pressable accessibilityRole="button" style={styles.relInfo} onPress={() => onNavigate(rel.related_contact_id)}>
-                <Text style={styles.relName}>{rel.first_name} {rel.surname}</Text>
+                <Text style={[styles.relName, { color: colors.text }, { color: colors.text }]}>{rel.first_name} {rel.surname}</Text>
                 <Text style={[styles.relType, { color: colors.textSecondary }]}>{listLabel('relationship', lang, rel.type_id, rel.label)}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => handleRemove(rel)} style={s.removeBtn} accessibilityLabel={t.common.delete}>
@@ -150,7 +150,7 @@ export default function RelationshipsCard({ contactId, initialRelationships, onN
               <>
                 <Text style={s.modalTitle}>{t.relationships.whichContact}</Text>
                 <TextInput accessibilityLabel={t.relationships.search}
-                  style={[styles.searchInput, { backgroundColor: colors.bg }]}
+                  style={[styles.searchInput, { color: colors.text }, { backgroundColor: colors.bg }]}
                   placeholder={t.relationships.search}
                   value={search}
                   onChangeText={setSearch}

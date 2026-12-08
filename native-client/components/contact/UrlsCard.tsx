@@ -66,7 +66,7 @@ export default function UrlsCard({ contactId, initialUrls }: Props) {
             </Pressable>
           </View>
           {urls.map((item, i) => (
-            <View key={item.id} style={[styles.row, i === urls.length - 1 && styles.lastRow]}>
+            <View key={item.id} style={[styles.row, { borderBottomColor: colors.separator }, i === urls.length - 1 && styles.lastRow]}>
               <View style={styles.info}>
                 {item.label ? <Text style={[styles.label, { color: colors.textSecondary }]}>{item.label}</Text> : null}
                 <Pressable accessibilityRole="button" onPress={() => handleOpen(item.url)}>

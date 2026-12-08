@@ -19,6 +19,8 @@ export default function TabsLayout() {
       screenOptions={{
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.bg },
+        // Screens narrower than the window (calendar on desktop) would show the navigator's default white.
+        sceneStyle: { backgroundColor: colors.bg },
         headerTitleStyle: { color: colors.text, fontWeight: '700' },
         tabBarPosition: isDesktop && isWeb ? 'top' : 'bottom',
         // Bar height is fixed; letting labels follow the system font scale clips them.

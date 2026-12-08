@@ -5,3 +5,5 @@ allowBuilds:
   unrs-resolver: false
 overrides:
   postcss@<8.5.10: '>=8.5.10'
+patchedDependencies:
+  expo-intent-launcher@13.0.8: patches/expo-intent-launcher@13.0.8.patch
