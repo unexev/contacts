@@ -8,14 +8,18 @@ export function useSharedStyles() {
   const { isDesktop, isTablet } = useResponsive();
   const { colors: c } = useTheme();
   const insets = useSafeAreaInsets();
+  // Same look as the web client's section cards: a titled header bar over the card body.
+  const pad = isDesktop ? 20 : isTablet ? 18 : 16;
   return useMemo(() => ({
     card: {
       backgroundColor: c.surface,
       borderRadius: 12,
-      padding: isDesktop ? 20 : isTablet ? 18 : 16,
+      paddingHorizontal: pad,
+      paddingBottom: 6,
       marginBottom: 12,
       borderWidth: 1,
       borderColor: c.border,
+      overflow: 'hidden' as const,
     },
     addRow: {
       backgroundColor: c.surface,
@@ -48,7 +52,13 @@ export function useSharedStyles() {
       flexDirection: 'row' as const,
       justifyContent: 'space-between' as const,
       alignItems: 'center' as const,
-      marginBottom: 12,
+      marginHorizontal: -pad,
+      paddingHorizontal: pad,
+      paddingVertical: 8,
+      minHeight: 56,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+      marginBottom: 6,
     },
     cardTitle: {
       fontSize: 13,
@@ -59,14 +69,27 @@ export function useSharedStyles() {
     },
     addButton: {
       paddingHorizontal: 12,
-      paddingVertical: 5,
-      borderRadius: 14,
-      backgroundColor: c.accentSubtle,
-      minHeight: 48,
+      borderRadius: 9,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface2,
+      minHeight: 44,
       alignItems: 'center' as const,
       justifyContent: 'center' as const,
     },
-    addButtonText: { color: c.accent, fontSize: 14, fontWeight: '600' as const },
+    /** Square icon button of a row (edit, copy), like the web's `card-action icon-only`. */
+    iconButton: {
+      width: 44,
+      height: 44,
+      marginLeft: 6,
+      borderRadius: 9,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface2,
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
+    },
+    addButtonText: { color: c.accent, fontSize: 13, fontWeight: '600' as const },
     emptyText: { color: c.textSecondary, fontSize: 14, textAlign: 'center' as const, paddingVertical: 10 },
     removeBtn: {
       minHeight: 48,
@@ -135,5 +158,5 @@ export function useSharedStyles() {
     },
     btnSaveText: { fontSize: 16, fontWeight: '600' as const, color: '#FFFFFF' },
     btnDisabled: { backgroundColor: c.textTertiary },
-  }), [isDesktop, isTablet, c, insets.bottom]);
+  }), [isDesktop, isTablet, pad, c, insets.bottom]);
 }

@@ -6,27 +6,28 @@ interface DetailInfoRowProps {
   label: string;
   value: string;
   helperText?: string | null;
+  /** The first row of a card has no divider above it. */
+  first?: boolean;
 }
 
-export default function DetailInfoRow({ label, value, helperText }: DetailInfoRowProps) {
+/** Label on the left, value on the right, a divider between rows: the web client's field rows. */
+export default function DetailInfoRow({ label, value, helperText, first }: DetailInfoRowProps) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.infoRow, { borderBottomColor: colors.separatorFine }]}>
+    <View style={[styles.infoRow, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
       <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
-      <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
-      {helperText ? <Text style={[styles.helperText, { color: colors.accent }]}>{helperText}</Text> : null}
+      <View style={styles.valueCol}>
+        <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
+        {helperText ? <Text style={[styles.helperText, { color: colors.textSecondary }]}>{helperText}</Text> : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  infoRow: {
-    marginBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#eee',
-    paddingBottom: 10,
-  },
-  label: { fontSize: 11, color: '#6C6C70', marginBottom: 3 },
-  value: { fontSize: 16, color: '#000' },
-  helperText: { fontSize: 13, color: '#0066D6', marginTop: 3 },
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 10 },
+  label: { fontSize: 13, flexShrink: 0, maxWidth: '45%', paddingTop: 2 },
+  valueCol: { flex: 1, alignItems: 'flex-end' },
+  value: { fontSize: 15, textAlign: 'right' },
+  helperText: { fontSize: 12, marginTop: 2, textAlign: 'right' },
 });

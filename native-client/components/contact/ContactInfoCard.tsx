@@ -12,6 +12,7 @@ import AddButtonLabel from './AddButtonLabel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../utils/theme';
 import { isValidEmail, isValidPhone } from '../../utils/contactValidation';
+import { installedWhatsApps, openWhatsAppIn, type WhatsAppApp } from '../../utils/whatsapp';
 import { telHref, whatsappNumber } from '../../utils/phoneLinks';
 
 function normalizePhone(phone: string): string {
@@ -23,6 +24,8 @@ type PhoneActionItem = {
   label: string;
   color: string;
   url: string;
+  /** Android: the WhatsApp app that must receive the link. */
+  whatsapp?: WhatsAppApp;
 };
 
 // Schemes in fixed order: [whatsapp, whatsappBusiness, telegram, signal]
@@ -88,11 +91,20 @@ async function resolvePhoneActions(phone: string, labels: { callPhone: string; s
     }
   } else {
     const checks = await getAppChecks();
+    const whatsapps = await installedWhatsApps();
     messagingApps.forEach((app, i) => {
-      if (checks[i]) {
+      if (Platform.OS === 'android' && (app.key === 'whatsapp' || app.key === 'whatsappBusiness')) {
+        if (whatsapps.includes(app.key)) {
+          actions.push({ key: app.key, label: app.label, color: app.color, url: `https://wa.me/${digitsOnly}`, whatsapp: app.key });
+        }
+      } else if (checks[i]) {
         actions.push({ key: app.key, label: app.label, color: app.color, url: app.url });
       }
     });
+    // Neither app detected: still offer the web link.
+    if (Platform.OS === 'android' && whatsapps.length === 0) {
+      actions.push({ key: 'whatsapp', label: labels.whatsapp, color: '#25D366', url: `https://wa.me/${digitsOnly}` });
+    }
   }
 
   return actions;
@@ -248,7 +260,7 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
           </Pressable>
         ) : (
           phones.map(p => (
-            <View key={p.id} style={styles.row}>
+            <View key={p.id} style={[styles.row, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]}>
               <Pressable accessibilityRole="button" style={styles.info} onPress={() => openPhoneActions(p.phone)}>
                 {p.label || p.is_active === 0 ? (
                   <Text style={[styles.label, { color: colors.textSecondary }]}>
@@ -257,8 +269,8 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
                 ) : null}
                 <Text style={[styles.phoneValue, { color: colors.accent }, p.is_active === 0 && styles.inactivePhone]}>{p.phone}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => openEditPhoneModal(p)} style={styles.editBtn} accessibilityLabel={t.common.edit}>
-                <Text style={[styles.editBtnText, { color: colors.accent }]}>{t.common.edit}</Text>
+              <Pressable accessibilityRole="button" onPress={() => openEditPhoneModal(p)} style={s.iconButton} accessibilityLabel={t.common.edit}>
+                <Ionicons name="pencil" size={16} color={colors.accent} />
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => handleRemovePhone(p)} style={s.removeBtn} accessibilityLabel={t.common.delete}>
                 <Ionicons name="close" size={20} color={colors.destructiveText} />
@@ -268,10 +280,12 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
         )}
 
         {/* Separador */}
-        <View style={styles.sectionDivider} />
+      </View>
+
+      <View style={s.card}>
 
         {/* Correos */}
-        <View style={[s.cardHeader, { marginTop: 8 }]}>
+        <View style={s.cardHeader}>
           <Text style={s.cardTitle}>{t.contactInfo.emails}</Text>
           {emails.length > 0 && (
             <Pressable accessibilityRole="button" style={s.addButton} onPress={openAddEmailModal} accessibilityLabel={t.contactInfo.addEmail}>
@@ -287,23 +301,23 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
           </Pressable>
         ) : (
           emails.map(e => (
-            <View key={e.id} style={styles.row}>
+            <View key={e.id} style={[styles.row, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]}>
               <Pressable accessibilityRole="button" style={styles.info} onPress={() => Linking.openURL(`mailto:${e.email}`)}>
                 {e.label ? <Text style={[styles.label, { color: colors.textSecondary }]}>{e.label}</Text> : null}
                 <Text style={[styles.value, { color: colors.text }]}>{e.email}</Text>
               </Pressable>
               <Pressable accessibilityRole="button"
-                style={styles.editBtn}
+                style={s.iconButton}
                 accessibilityLabel={t.common.copyEmail}
                 onPress={async () => {
                   await copyToClipboard(e.email);
                   showToast(t.contactInfo.phoneActions.copied);
                 }}
               >
-                <Ionicons name="copy-outline" size={20} color={colors.accent} />
+                <Ionicons name="copy-outline" size={17} color={colors.accent} />
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => openEditEmailModal(e)} style={styles.editBtn} accessibilityLabel={t.common.edit}>
-                <Text style={[styles.editBtnText, { color: colors.accent }]}>{t.common.edit}</Text>
+              <Pressable accessibilityRole="button" onPress={() => openEditEmailModal(e)} style={s.iconButton} accessibilityLabel={t.common.edit}>
+                <Ionicons name="pencil" size={16} color={colors.accent} />
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => handleRemoveEmail(e)} style={s.removeBtn} accessibilityLabel={t.common.delete}>
                 <Ionicons name="close" size={20} color={colors.destructiveText} />
@@ -317,15 +331,15 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
       <Modal visible={!!actionsSheet} animationType="slide" transparent onRequestClose={() => setActionsSheet(null)}>
         <Pressable accessible={false} style={s.modalOverlay} onPress={() => setActionsSheet(null)}>
           <Pressable accessible={false} style={[styles.actionsContainer, { backgroundColor: colors.bg, paddingBottom: 8 + insets.bottom }]}>
-            <Text style={[styles.actionsTitle, { color: colors.textSecondary }]}>{actionsSheet?.phone}</Text>
+            <Text style={[styles.actionsTitle, { borderBottomColor: colors.separator }, { color: colors.textSecondary }]}>{actionsSheet?.phone}</Text>
             {actionsSheet?.actions.map((action) => (
               <Pressable
                 key={action.key}
-                style={[styles.actionRow, { backgroundColor: colors.surface }, styles.actionRowBorder]}
+                style={[styles.actionRow, { backgroundColor: colors.surface }, styles.actionRowBorder, { borderBottomColor: colors.separator }]}
                 accessibilityRole="button"
                 onPress={() => {
                   setActionsSheet(null);
-                  Linking.openURL(action.url).catch(() =>
+                  (action.whatsapp ? openWhatsAppIn(action.whatsapp, action.url) : Linking.openURL(action.url)).catch(() =>
                     Alert.alert(t.common.error, action.label)
                   );
                 }}

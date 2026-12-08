@@ -98,14 +98,14 @@ export default function LocationsCard({ contactId, initialLocations }: Props) {
             </Pressable>
           </View>
           {locations.map(l => (
-            <View key={l.id} style={styles.row}>
+            <View key={l.id} style={[styles.row, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]}>
               <View style={styles.info}>
                 {typeLabel(l.location_type) ? <Text style={[styles.type, { color: colors.textSecondary }]}>{typeLabel(l.location_type)}</Text> : null}
                 <Text style={[styles.place, { color: colors.text }]}>{locationSummary(l) || '—'}</Text>
                 {l.latitude != null && l.longitude != null ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{l.latitude}, {l.longitude}</Text> : null}
               </View>
-              <Pressable accessibilityRole="button" onPress={() => openEditModal(l)} style={styles.editBtn} accessibilityLabel={t.common.edit}>
-                <Text style={[styles.editBtnText, { color: colors.accent }]}>{t.common.edit}</Text>
+              <Pressable accessibilityRole="button" onPress={() => openEditModal(l)} style={s.iconButton} accessibilityLabel={t.common.edit}>
+                <Ionicons name="pencil" size={16} color={colors.accent} />
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => handleRemove(l)} style={s.removeBtn} accessibilityLabel={t.common.delete}>
                 <Ionicons name="close" size={20} color={colors.destructiveText} />

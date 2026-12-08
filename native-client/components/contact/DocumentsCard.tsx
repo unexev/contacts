@@ -115,30 +115,30 @@ export default function DocumentsCard({ contactId, initialCards }: Props) {
             </Pressable>
           </View>
           {cards.map(doc => (
-            <View key={doc.id} style={styles.docRow}>
+            <View key={doc.id} style={[styles.docRow, { borderBottomColor: colors.separator }, { borderBottomColor: colors.separator }]}>
               <View style={styles.docInfo}>
                 <Text style={[styles.docType, { color: colors.textSecondary }]}>{(t.contactList as any)[docTypeLabelKey(doc.doc_type)]}</Text>
                 {doc.country_code ? <Text style={[styles.docDate, { color: colors.textSecondary }]}>{countryName(doc.country_code, t.countries)}</Text> : null}
-                <Text style={styles.docNumber}>
+                <Text style={[styles.docNumber, { color: colors.text }, { color: colors.text }]}>
                   {doc.doc_type === 'drivers_license' ? `${t.documents.licenseType}: ` : ''}{doc.card_number}
                 </Text>
                 {ecCedulaProvince(doc.country_code, doc.doc_type, doc.card_number) ? (
                   <Text style={[styles.docDate, { color: colors.textSecondary }]}>{t.documents.province}: {ecCedulaProvince(doc.country_code, doc.doc_type, doc.card_number)}</Text>
                 ) : null}
-                {doc.issue_date ? <Text style={styles.docDate}>{t.documents.issuedLabel} {toDisplayDate(doc.issue_date)}</Text> : null}
-                {doc.expiry_date ? <Text style={styles.docDate}>{t.documents.expiryLabel} {toDisplayDate(doc.expiry_date)}</Text> : null}
+                {doc.issue_date ? <Text style={[styles.docDate, { color: colors.textSecondary }, { color: colors.textSecondary }]}>{t.documents.issuedLabel} {toDisplayDate(doc.issue_date)}</Text> : null}
+                {doc.expiry_date ? <Text style={[styles.docDate, { color: colors.textSecondary }, { color: colors.textSecondary }]}>{t.documents.expiryLabel} {toDisplayDate(doc.expiry_date)}</Text> : null}
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={t.contactInfo.phoneActions.copyToClipboard}
-                style={styles.editBtn}
+                style={s.iconButton}
                 onPress={async () => {
                   await copyToClipboard(doc.card_number);
                   showToast(t.contactInfo.phoneActions.copied);
                 }}
               >
-                <Ionicons name="copy-outline" size={20} color={colors.accent} />
+                <Ionicons name="copy-outline" size={17} color={colors.accent} />
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => openEditModal(doc)} style={styles.editBtn} accessibilityLabel={t.common.edit}>
-                <Text style={[styles.editBtnText, { color: colors.accent }]}>{t.common.edit}</Text>
+              <Pressable accessibilityRole="button" onPress={() => openEditModal(doc)} style={s.iconButton} accessibilityLabel={t.common.edit}>
+                <Ionicons name="pencil" size={16} color={colors.accent} />
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => handleRemove(doc)} style={s.removeBtn} accessibilityLabel={t.common.delete}>
                 <Ionicons name="close" size={20} color={colors.destructiveText} />

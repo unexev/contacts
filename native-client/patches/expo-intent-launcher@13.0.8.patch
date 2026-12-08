@@ -1,0 +1,16 @@
+diff --git a/android/src/main/java/expo/modules/intentlauncher/IntentLauncherModule.kt b/android/src/main/java/expo/modules/intentlauncher/IntentLauncherModule.kt
+index 56bd93005a21fae1740cfc9554e77dafa690fe45..e98abe7555f887d80ba96a92dccacc767f852ef3 100644
+--- a/android/src/main/java/expo/modules/intentlauncher/IntentLauncherModule.kt
++++ b/android/src/main/java/expo/modules/intentlauncher/IntentLauncherModule.kt
+@@ -48,6 +48,11 @@ class IntentLauncherModule : Module() {
+           }
+       }
+ 
++      // Without a class name the package would be silently ignored and the default app would answer.
++      if (params.className == null) {
++        params.packageName?.let { intent.setPackage(it) }
++      }
++
+       // `setData` and `setType` are exclusive, so we need to use `setDataAndType` in that case.
+       if (params.data != null && params.type != null) {
+         intent.setDataAndType(Uri.parse(params.data), params.type)

@@ -17,6 +17,15 @@ export function isTauri(): boolean {
 const TAURI_DB_URL = 'sqlite:contacts.db';
 const TAURI_DB_FILE = 'contacts.db';
 
+// plugin-sql runs every call on any connection of a sqlx pool, so a BEGIN and its COMMIT can land on
+// different connections: the transaction never commits and its writes stay invisible behind a held lock.
+// On desktop these statements are skipped; the callers' writes are idempotent and safe to retry.
+const TX_CONTROL = /^\s*(BEGIN|COMMIT|END|ROLLBACK)\b[\s\w]*;?\s*$/i;
+function tauriExecute(tDb: any, sql: string) {
+  if (TX_CONTROL.test(sql)) return Promise.resolve();
+  return tDb.execute(sql);
+}
+
 let _tauriDb: any = null;
 // Set while the database file is being replaced; queries wait for it to finish.
 let _tauriReplacing: Promise<void> | null = null;
@@ -35,7 +44,7 @@ async function getTauriDb() {
 
 function tauriAdapter(tDb: any) {
   return {
-    execAsync: (sql: string) => tDb.execute(sql),
+    execAsync: (sql: string) => tauriExecute(tDb, sql),
     runAsync: (sql: string, ...p: unknown[]) => tDb.execute(sql, p),
     getAllAsync: (sql: string, ...p: unknown[]) => tDb.select(sql, p),
     getFirstAsync: async (sql: string, ...p: unknown[]) => {
@@ -428,7 +437,7 @@ export const db = {
   execAsync: async (sql: string): Promise<void> => {
     if (isTauri()) {
       const tDb = await getTauriDb();
-      await tDb.execute(sql);
+      await tauriExecute(tDb, sql);
       return;
     }
     const webDb = await getWebDb();

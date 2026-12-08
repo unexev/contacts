@@ -31,9 +31,9 @@ const light = {
   overlay:         'rgba(0,0,0,0.40)',
   shadowOpacity:   0,
   shadowOpacityMedium: 0,
-  cardBirthday:         '#FFF8EE',
-  cardBirthdayBorder:   'rgba(245,166,35,0.38)',
-  birthdayDot:          '#F5A623',
+  cardBirthday:         '#E8F1FC',
+  cardBirthdayBorder:   'rgba(0,102,204,0.30)',
+  birthdayDot:          '#0066CC',
   birthdayDotToday:     '#FFFFFF',
 };
 
@@ -66,9 +66,9 @@ const dark = {
   overlay:         'rgba(0,0,0,0.65)',
   shadowOpacity:   0.0,
   shadowOpacityMedium: 0.0,
-  cardBirthday:         '#291D00',
-  cardBirthdayBorder:   'rgba(245,166,35,0.22)',
-  birthdayDot:          '#F5A623',
+  cardBirthday:         '#10233D',
+  cardBirthdayBorder:   'rgba(77,163,255,0.30)',
+  birthdayDot:          '#4DA3FF',
   birthdayDotToday:     'rgba(245,246,250,0.85)',
 };
 

@@ -1,6 +1,6 @@
 export default {
   expo: {
-    name: "Contacts",
+    name: "amich",
     slug: "contacts-app",
     version: "1.0.0",
     scheme: "contacts",
@@ -11,7 +11,8 @@ export default {
     splash: {
       image: "./assets/images/splash-icon.png",
       resizeMode: "contain",
-      backgroundColor: "#1E2B49"
+      backgroundColor: "#FFFFFF",
+      dark: { backgroundColor: "#000000" }
     },
     android: {
       package: "com.luserv.c0ntacts",
@@ -39,6 +40,7 @@ export default {
         }
       ],
       "@react-native-google-signin/google-signin",
+      "./plugins/withWhatsAppQueries",
       "expo-font",
       "expo-router",
       "expo-web-browser"

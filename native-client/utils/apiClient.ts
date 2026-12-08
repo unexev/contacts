@@ -8,6 +8,15 @@ import { Platform } from 'react-native';
 const ACCESS_TOKEN_KEY = 'contacts_jwt_token';
 const REFRESH_TOKEN_KEY = 'contacts_refresh_token';
 
+// expo-secure-store has no web implementation (browser and Tauri desktop): keep the session in localStorage there.
+const tokenStore = Platform.OS === 'web'
+  ? {
+      getItemAsync: async (key: string) => globalThis.localStorage?.getItem(key) ?? null,
+      setItemAsync: async (key: string, value: string) => { globalThis.localStorage?.setItem(key, value); },
+      deleteItemAsync: async (key: string) => { globalThis.localStorage?.removeItem(key); },
+    }
+  : SecureStore;
+
 // Para Android emulador usar 10.0.2.2, dispositivo físico la IP LAN, o producción
 const DEFAULT_URL = Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080';
 export const API_BASE = process.env.EXPO_PUBLIC_API_URL || DEFAULT_URL;
@@ -24,8 +33,8 @@ function onRefreshed(token: string) {
 
 export async function initApiTokens(): Promise<{ token: string | null; refreshToken: string | null }> {
   try {
-    currentAccessToken = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
-    currentRefreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+    currentAccessToken = await tokenStore.getItemAsync(ACCESS_TOKEN_KEY);
+    currentRefreshToken = await tokenStore.getItemAsync(REFRESH_TOKEN_KEY);
   } catch (e) {
     console.warn('[apiClient] Error loading tokens from secure store:', e);
   }
@@ -37,14 +46,14 @@ export async function setApiTokens(token: string | null, refreshToken: string | 
   currentRefreshToken = refreshToken;
   try {
     if (token) {
-      await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, token);
+      await tokenStore.setItemAsync(ACCESS_TOKEN_KEY, token);
     } else {
-      await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
+      await tokenStore.deleteItemAsync(ACCESS_TOKEN_KEY);
     }
     if (refreshToken) {
-      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
+      await tokenStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
     } else {
-      await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+      await tokenStore.deleteItemAsync(REFRESH_TOKEN_KEY);
     }
   } catch (e) {
     console.warn('[apiClient] Error saving tokens to secure store:', e);

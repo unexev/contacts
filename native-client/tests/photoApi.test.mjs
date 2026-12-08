@@ -61,3 +61,23 @@ test('photoCacheKey ignores the signed token', () => {
     photoCacheKey('https://x.supabase.co/storage/v1/object/sign/photos/u/c.jpg?token=def'),
   );
 });
+
+test('loadPhotoUrlPages walks every page and keeps what arrived when one fails', async () => {
+  const { loadPhotoUrlPages } = await import('../utils/photoApi.ts');
+  const rows = (from, n) => Array.from({ length: n }, (_, i) => ({ contact_id: `c${from + i}`, photo_url: `https://x/${from + i}?t=1` }));
+  const seen = [];
+  const ok = await loadPhotoUrlPages(
+    async (offset, limit) => ({ status: 200, data: offset === 0 ? rows(0, limit) : rows(limit, 3) }),
+    (page) => seen.push(Object.keys(page).length), 5,
+  );
+  assert.equal(ok.complete, true);
+  assert.deepEqual(seen, [5, 3]);
+  assert.equal(Object.keys(ok.urls).length, 8);
+
+  const broken = await loadPhotoUrlPages(
+    async (offset, limit) => (offset === 0 ? { status: 200, data: rows(0, limit) } : { status: 500 }),
+    () => {}, 5,
+  );
+  assert.equal(broken.complete, false);
+  assert.equal(Object.keys(broken.urls).length, 5);
+});
