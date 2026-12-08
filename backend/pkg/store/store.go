@@ -132,7 +132,7 @@ func (s *Store) GetUserByID(userID string) (model.User, error) {
 
 // ──────────────────────────── Contacts ────────────────────────
 
-func (s *Store) ListContacts(userID, search, gender string, hasBirthday, hasIDCard, hasOrganization, hasMaritalStatus, hasPhone *bool, relationshipStatus string, hasChildren *bool, statusID string, limit, offset int) ([]model.Contact, int, error) {
+func (s *Store) ListContacts(userID, search, gender string, hasBirthday, hasIDCard, hasOrganization, hasMaritalStatus, hasPhone *bool, relationshipStatus string, hasChildren *bool, statusID string, limit, offset int, organizationID ...string) ([]model.Contact, int, error) {
 	ctx := context.Background()
 	limit = clampLimit(limit)
 	if offset < 0 {
@@ -182,6 +182,12 @@ func (s *Store) ListContacts(userID, search, gender string, hasBirthday, hasIDCa
 		} else {
 			where = append(where, "NOT EXISTS (SELECT 1 FROM contact_organizations co WHERE co.user_id = c.user_id AND co.contact_id = c.contact_id)")
 		}
+	}
+
+	if len(organizationID) > 0 && organizationID[0] != "" {
+		where = append(where, fmt.Sprintf("EXISTS (SELECT 1 FROM contact_organizations co WHERE co.user_id = c.user_id AND co.contact_id = c.contact_id AND co.organization_id = $%d AND COALESCE(co.deleted, 0) = 0)", argIdx))
+		args = append(args, organizationID[0])
+		argIdx++
 	}
 
 	if hasMaritalStatus != nil {

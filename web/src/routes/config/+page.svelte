@@ -1,4 +1,5 @@
 <script>
+  import ExportControls from '$lib/components/ExportControls.svelte';
   import { A, api, logout } from '$lib/api.svelte.js';
   import { t } from '$lib/i18n.svelte.js';
   import LangSwitch from '$lib/components/LangSwitch.svelte';
@@ -6,7 +7,6 @@
   import { onMount } from 'svelte';
   import { Sun, Moon, Monitor, ChevronRight } from '@lucide/svelte';
   import { userPrefersMode, setMode, resetMode } from 'mode-watcher';
-  import { downloadExport } from '$lib/export.js';
   import { showToast } from '$lib/toast.svelte.js';
 
   onMount(async () => {
@@ -21,19 +21,6 @@
     }
   });
 
-  let exporting = $state(false);
-
-  async function handleExport() {
-    exporting = true;
-    try {
-      const count = await downloadExport();
-      showToast(t('exportDone').replace('{count}', count));
-    } catch {
-      showToast(t('exportFailed'));
-    } finally {
-      exporting = false;
-    }
-  }
 
   const initial = $derived((A.user?.name || A.user?.email || '?').trim().charAt(0).toUpperCase());
 
@@ -91,10 +78,7 @@
     <h2 class="group-title" id="data-title">{t('configData')}</h2>
     <div class="group-card">
       <div class="row row-stack">
-        <p class="row-hint">{t('accountExportText')}</p>
-        <button class="btn btn-secondary btn-full" type="button" onclick={handleExport} disabled={exporting} aria-busy={exporting}>
-          {exporting ? '...' : t('accountExportAction')}
-        </button>
+        <ExportControls />
       </div>
     </div>
   </section>
@@ -149,7 +133,6 @@
 
   .row-stack { flex-direction: column; align-items: stretch; padding: 12px 16px 14px; }
   .row-label { font-size: 0.9375rem; color: var(--text); }
-  .row-hint { margin: 0; font-size: 0.875rem; color: var(--text2); line-height: 1.4; }
 
   .row-link {
     color: var(--accent-text);

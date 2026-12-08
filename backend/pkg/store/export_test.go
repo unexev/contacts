@@ -90,3 +90,24 @@ func TestBuildExportEmptyArraysNotNull(t *testing.T) {
 		}
 	}
 }
+
+func TestRemapOrganizationIDs(t *testing.T) {
+	raw := json.RawMessage(`[{"contact_id":"a","organization_id":"o1"},{"contact_id":"b","organization_id":"unknown"}]`)
+	out, err := remapOrganizationIDs(raw, map[string]string{"o1": "o9"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []map[string]any
+	if err := json.Unmarshal(out, &rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows[0]["organization_id"] != "o9" {
+		t.Errorf("mapped id = %v, want o9", rows[0]["organization_id"])
+	}
+	if rows[1]["organization_id"] != "unknown" {
+		t.Errorf("unmapped id = %v, want it left alone", rows[1]["organization_id"])
+	}
+	if got, _ := remapOrganizationIDs(nil, nil); got != nil {
+		t.Errorf("empty input = %s, want nil", got)
+	}
+}

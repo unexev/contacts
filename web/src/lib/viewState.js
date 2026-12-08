@@ -12,7 +12,8 @@ export const DEFAULT_VIEW = {
   filterMaritalStatus: '',
   filterPhone: '',
   filterRelationship: '',
-  filterChildren: ''
+  filterChildren: '',
+  filterOrganizationId: ''
 };
 
 const VALID = {
@@ -25,7 +26,8 @@ const VALID = {
   filterMaritalStatus: (v) => v !== 'yes' && (v === '' || (typeof v === 'string' && /^[a-z_]{1,40}$/.test(v))),
   filterPhone: (v) => TRI.includes(v),
   filterRelationship: (v) => ['', 'SINGLE', 'PARTNERED', 'COHABITING', 'NONE'].includes(v),
-  filterChildren: (v) => TRI.includes(v)
+  filterChildren: (v) => TRI.includes(v),
+  filterOrganizationId: (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{0,80}$/.test(v)
 };
 
 // Only known keys with known values survive; anything else falls back to defaults.
