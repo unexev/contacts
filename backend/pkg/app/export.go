@@ -23,13 +23,14 @@ func contactFiltersFromQuery(r *http.Request) ContactFilters {
 		RelationshipStatus: parseRelationshipStatusFilter(q.Get("relationship_status")),
 		HasChildren:        parseBoolPtr(q.Get("has_children")),
 		StatusID:           strings.TrimSpace(q.Get("status_id")),
+		OrganizationID:     strings.TrimSpace(q.Get("organization_id")),
 	}
 }
 
 func (f ContactFilters) active() bool {
 	return f.Search != "" || f.Gender != "" || f.HasBirthday != nil || f.HasIDCard != nil ||
 		f.HasOrganization != nil || f.HasMaritalStatus != nil || f.HasPhone != nil ||
-		f.RelationshipStatus != "" || f.HasChildren != nil || f.StatusID != ""
+		f.RelationshipStatus != "" || f.HasChildren != nil || f.StatusID != "" || f.OrganizationID != ""
 }
 
 // exportData sends the user's data as a JSON download. The list filters of
@@ -45,7 +46,7 @@ func (a *App) exportData(w http.ResponseWriter, r *http.Request) {
 		for offset := 0; ; offset += page {
 			contacts, total, err := a.store.ListContacts(claims.UserID, filters.Search, filters.Gender,
 				filters.HasBirthday, filters.HasIDCard, filters.HasOrganization, filters.HasMaritalStatus, filters.HasPhone,
-				filters.RelationshipStatus, filters.HasChildren, filters.StatusID, page, offset)
+				filters.RelationshipStatus, filters.HasChildren, filters.StatusID, page, offset, filters.OrganizationID)
 			if err != nil {
 				log.Printf("exportData list error: user=%s err=%v", claims.UserID, err)
 				errResp(w, http.StatusInternalServerError, "failed to export data")

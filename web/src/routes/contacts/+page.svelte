@@ -1,5 +1,5 @@
 <script>
-  import { A, api, apiRaw } from '$lib/api.svelte.js';
+  import { A, api, apiAll, apiRaw } from '$lib/api.svelte.js';
   import { contacts, loading, search } from '$lib/stores.svelte.js';
   import { t } from '$lib/i18n.svelte.js';
   import { goto } from '$app/navigation';
@@ -29,11 +29,12 @@
   let filterPhone = $state(saved.filterPhone);
   let filterRelationship = $state(saved.filterRelationship);
   let filterChildren = $state(saved.filterChildren);
+  let filterOrganizationId = $state(saved.filterOrganizationId);
 
   let sortBy = $state(saved.sortBy);
 
   function persistView() {
-    saveView({ sortBy, filterGender, filterBirthday, filterIDCard, filterOrganization, filterMaritalStatus, filterPhone, filterRelationship, filterChildren });
+    saveView({ sortBy, filterGender, filterBirthday, filterIDCard, filterOrganization, filterMaritalStatus, filterPhone, filterRelationship, filterChildren, filterOrganizationId });
   }
   let loadError = $state(false);
   let syncing = $state(false);
@@ -52,7 +53,19 @@
     if (!A.token) { goto('/login'); return; }
     loadContacts();
     loadMaritalStatuses();
+    loadOrganizations();
   });
+
+  let organizations = $state([]);
+
+  async function loadOrganizations() {
+    try {
+      const list = await apiAll('/api/organizations');
+      organizations = list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    } catch {
+      // Without the list the saved choice still applies and can be removed from its chip.
+    }
+  }
 
   let maritalStatuses = $state([]);
 
@@ -85,6 +98,7 @@
     if (filterRelationship) params.push(`relationship_status=${encodeURIComponent(filterRelationship)}`);
     if (filterChildren === 'yes') params.push('has_children=true');
     if (filterChildren === 'no') params.push('has_children=false');
+    if (filterOrganizationId) params.push(`organization_id=${encodeURIComponent(filterOrganizationId)}`);
     return params.join('&');
   }
 
@@ -255,7 +269,8 @@
         { name: 'filterPhone', label: 'filterPhone', value: filterPhone, options: TRI },
         { name: 'filterIDCard', label: 'filterIdCard', value: filterIDCard, options: TRI },
         { name: 'filterBirthday', label: 'filterBirthday', value: filterBirthday, options: TRI },
-        { name: 'filterOrganization', label: 'filterOrganization', value: filterOrganization, options: TRI }
+        { name: 'filterOrganization', label: 'filterOrganization', value: filterOrganization, options: TRI },
+        { name: 'filterOrganizationId', label: 'filterOrganizationName', value: filterOrganizationId, options: [['', 'filterAll'], ...organizations.map(o => [o.organization_id, o.name])] }
       ]
     }
   ]);
@@ -303,6 +318,7 @@
     else if (name === 'filterPhone') filterPhone = value;
     else if (name === 'filterRelationship') filterRelationship = value;
     else if (name === 'filterChildren') filterChildren = value;
+    else if (name === 'filterOrganizationId') filterOrganizationId = value;
     persistView();
     loadContacts();
   }
@@ -316,6 +332,7 @@
     filterPhone = '';
     filterRelationship = '';
     filterChildren = '';
+    filterOrganizationId = '';
     persistView();
     loadContacts();
   }
@@ -354,7 +371,8 @@
     (filterMaritalStatus ? 1 : 0) +
     (filterPhone ? 1 : 0) +
     (filterRelationship ? 1 : 0) +
-    (filterChildren ? 1 : 0)
+    (filterChildren ? 1 : 0) +
+    (filterOrganizationId ? 1 : 0)
   );
 </script>
 

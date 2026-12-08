@@ -185,6 +185,7 @@ func (a *App) Handler() http.Handler {
 				r.Post("/sync/push", a.syncPush)
 
 				r.Get("/export", a.exportData)
+				r.Post("/import", a.importData)
 			})
 		})
 	})
@@ -450,6 +451,7 @@ type ContactFilters struct {
 	RelationshipStatus string
 	HasChildren        *bool
 	StatusID           string
+	OrganizationID     string
 }
 
 // relationshipStatuses are the stored values of contacts.relationship_status.
@@ -512,7 +514,7 @@ func (a *App) listContacts(w http.ResponseWriter, r *http.Request) {
 	contacts, total, err := a.store.ListContacts(claims.UserID, filters.Search, filters.Gender,
 		filters.HasBirthday, filters.HasIDCard, filters.HasOrganization, filters.HasMaritalStatus, filters.HasPhone,
 		filters.RelationshipStatus, filters.HasChildren, filters.StatusID,
-		limit, offset)
+		limit, offset, filters.OrganizationID)
 	if err != nil {
 		log.Printf("listContacts error: user=%s search=%q err=%v", claims.UserID, filters.Search, err)
 		errResp(w, http.StatusInternalServerError, "failed to list contacts")

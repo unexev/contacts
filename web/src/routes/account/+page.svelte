@@ -1,4 +1,5 @@
 <script>
+  import ExportControls from '$lib/components/ExportControls.svelte';
   import PasswordInput from '$lib/components/PasswordInput.svelte';
   import { A, api, setToken, logout } from '$lib/api.svelte.js';
   import { showToast } from '$lib/toast.svelte.js';
@@ -7,7 +8,7 @@
   import { friendlyError } from '$lib/errors.js';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
-  import { downloadExport } from '$lib/export.js';
+  import { importFile } from '$lib/export.js';
 
   let currentPassword = $state('');
   let email = $state('');
@@ -17,17 +18,22 @@
   let success = $state('');
   let loading = $state(false);
 
-  let exporting = $state(false);
 
-  async function handleExport() {
-    exporting = true;
+  let importing = $state(false);
+  let importInput = $state();
+
+  async function handleImport(e) {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (!file) return;
+    importing = true;
     try {
-      const count = await downloadExport();
-      showToast(t('exportDone').replace('{count}', count));
-    } catch {
-      showToast(t('exportFailed'));
+      const r = await importFile(file);
+      showToast(t('importDone').replace('{created}', r.created).replace('{updated}', r.updated).replace('{skipped}', r.skipped), 6000);
+    } catch (err) {
+      showToast(err instanceof SyntaxError || err?.status === 400 ? t('importInvalid') : t('importFailed'), 4000);
     } finally {
-      exporting = false;
+      importing = false;
     }
   }
 
@@ -133,9 +139,15 @@
 
   <section class="export-zone">
     <h2 class="danger-title">{t('accountExportTitle')}</h2>
-    <p class="danger-text">{t('accountExportText')}</p>
-    <button class="btn btn-secondary btn-full" type="button" onclick={handleExport} disabled={exporting}>
-      {exporting ? '...' : t('accountExportAction')}
+    <ExportControls />
+  </section>
+
+  <section class="export-zone">
+    <h2 class="danger-title">{t('accountImportTitle')}</h2>
+    <p class="danger-text">{t('accountImportText')}</p>
+    <input class="sr-only" type="file" accept="application/json,.json" bind:this={importInput} onchange={handleImport} tabindex="-1" aria-hidden="true" />
+    <button class="btn btn-secondary btn-full" type="button" onclick={() => importInput.click()} disabled={importing}>
+      {importing ? '...' : t('accountImportAction')}
     </button>
   </section>
 
