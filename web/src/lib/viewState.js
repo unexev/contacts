@@ -13,7 +13,8 @@ export const DEFAULT_VIEW = {
   filterPhone: '',
   filterRelationship: '',
   filterChildren: '',
-  filterOrganizationId: ''
+  filterOrganizationId: '',
+  filterAge: ''
 };
 
 const VALID = {
@@ -27,7 +28,9 @@ const VALID = {
   filterPhone: (v) => TRI.includes(v),
   filterRelationship: (v) => ['', 'SINGLE', 'PARTNERED', 'COHABITING', 'NONE'].includes(v),
   filterChildren: (v) => TRI.includes(v),
-  filterOrganizationId: (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{0,80}$/.test(v)
+  filterOrganizationId: (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{0,80}$/.test(v),
+  // '' (off) or "min-max" with either end empty, e.g. '23-24' or '30-'.
+  filterAge: (v) => v === '' || (typeof v === 'string' && /^\d{0,3}-\d{0,3}$/.test(v))
 };
 
 // Only known keys with known values survive; anything else falls back to defaults.

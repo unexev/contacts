@@ -13,6 +13,7 @@
   import { getCached, setCached, isFresh, cacheGeneration } from '$lib/cache.svelte.js';
   import { calculateAge, formatAge, parseContactDate } from '$lib/date.js';
   import { searchChips, showSearchChips } from '$lib/searchQuery.js';
+  import { parseAgeFilter, ageFilterActive, ageFilterLabel, searchWithAge } from '$lib/ageFilter.js';
 
   let debounceTimer = $state(null);
   let showFilters = $state(false);
@@ -30,11 +31,15 @@
   let filterRelationship = $state(saved.filterRelationship);
   let filterChildren = $state(saved.filterChildren);
   let filterOrganizationId = $state(saved.filterOrganizationId);
+  let filterAge = $state(saved.filterAge);
+  // "Range" chosen but no age typed yet: the inputs stay open without filtering.
+  let ageRangeOpen = $state(false);
+  let ageTimer = null;
 
   let sortBy = $state(saved.sortBy);
 
   function persistView() {
-    saveView({ sortBy, filterGender, filterBirthday, filterIDCard, filterOrganization, filterMaritalStatus, filterPhone, filterRelationship, filterChildren, filterOrganizationId });
+    saveView({ sortBy, filterGender, filterBirthday, filterIDCard, filterOrganization, filterMaritalStatus, filterPhone, filterRelationship, filterChildren, filterOrganizationId, filterAge });
   }
   let loadError = $state(false);
   let syncing = $state(false);
@@ -83,7 +88,8 @@
   // Query string for the current search and filters (without paging).
   function buildParams() {
     let params = ['limit=100'];
-    if (search.value) params.push(`search=${encodeURIComponent(search.value)}`);
+    const query = searchWithAge(search.value, filterAge);
+    if (query) params.push(`search=${encodeURIComponent(query)}`);
     if (filterGender) params.push(`gender=${encodeURIComponent(filterGender)}`);
     if (filterBirthday === 'yes') params.push('has_birthday=true');
     if (filterBirthday === 'no') params.push('has_birthday=false');
@@ -257,6 +263,12 @@
     {
       label: 'filterSectionPerson',
       groups: [
+        {
+          name: 'filterAge',
+          label: 'filterAge',
+          value: ageFilterActive(filterAge) ? filterAge : (ageRangeOpen ? 'range' : ''),
+          options: [['', 'filterAll'], [ageFilterActive(filterAge) ? filterAge : 'range', ageFilterActive(filterAge) ? ageFilterLabel(filterAge) : 'filterAgeRange']]
+        },
         { name: 'filterMaritalStatus', label: 'filterMaritalStatus', value: filterMaritalStatus, options: [['', 'filterAll'], ...maritalStatuses.map(s => [s.status_id, s.marital_status]), ['no', 'filterUnspecified']] },
         { name: 'filterRelationship', label: 'filterRelationship', value: filterRelationship, options: [['', 'filterAllRelationship'], ['SINGLE', 'contactRelationshipSingle'], ['PARTNERED', 'contactRelationshipPartnered'], ['COHABITING', 'contactRelationshipCohabiting'], ['NONE', 'filterUnspecified']] },
         { name: 'filterChildren', label: 'filterChildren', value: filterChildren, options: [['', 'filterAll'], ['yes', 'filterWithChildren'], ['no', 'filterWithoutChildren']] },
@@ -283,7 +295,7 @@
   // Applied filters, shown as removable chips while the panel is closed.
   let activeChips = $derived(
     filterSections.flatMap(section => section.groups)
-      .filter(group => group.value !== '')
+      .filter(group => group.value !== '' && group.value !== 'range')
       .map(group => ({ name: group.name, text: `${t(group.label)}: ${t(currentLabel(group))}` }))
   );
 
@@ -319,6 +331,12 @@
     else if (name === 'filterRelationship') filterRelationship = value;
     else if (name === 'filterChildren') filterChildren = value;
     else if (name === 'filterOrganizationId') filterOrganizationId = value;
+    else if (name === 'filterAge') {
+      // Picking "Range" only opens the inputs; the typed ages are the filter.
+      ageRangeOpen = value !== '';
+      if (value === 'range' || value === filterAge) return;
+      filterAge = '';
+    }
     persistView();
     loadContacts();
   }
@@ -333,6 +351,8 @@
     filterRelationship = '';
     filterChildren = '';
     filterOrganizationId = '';
+    filterAge = '';
+    ageRangeOpen = false;
     persistView();
     loadContacts();
   }
@@ -372,8 +392,21 @@
     (filterPhone ? 1 : 0) +
     (filterRelationship ? 1 : 0) +
     (filterChildren ? 1 : 0) +
-    (filterOrganizationId ? 1 : 0)
+    (filterOrganizationId ? 1 : 0) +
+    (ageFilterActive(filterAge) ? 1 : 0)
   );
+
+  // One end of the age range typed: applied after a short pause, like the search box.
+  function setAgeEnd(end, text) {
+    const digits = String(text).replace(/\D/g, '').slice(0, 3);
+    const { min, max } = parseAgeFilter(filterAge);
+    const lo = end === 'min' ? digits : (min ?? '');
+    const hi = end === 'max' ? digits : (max ?? '');
+    filterAge = lo === '' && hi === '' ? '' : `${lo}-${hi}`;
+    ageRangeOpen = true;
+    clearTimeout(ageTimer);
+    ageTimer = setTimeout(() => { persistView(); loadContacts(); }, 300);
+  }
 </script>
 
 <svelte:window onkeydown={onWindowKeydown} />
@@ -476,6 +509,20 @@
                         {#if group.value === value}<Check size={18} class="filter-check" aria-hidden="true" />{/if}
                       </label>
                     {/each}
+                    {#if group.name === 'filterAge' && group.value !== ''}
+                      {@const bounds = parseAgeFilter(filterAge)}
+                      <div class="age-range">
+                        <label class="age-range-field">
+                          <span>{t('filterAgeFrom')}</span>
+                          <input type="text" inputmode="numeric" maxlength="3" placeholder="23" value={bounds.min ?? ''} oninput={(e) => setAgeEnd('min', e.currentTarget.value)} />
+                        </label>
+                        <label class="age-range-field">
+                          <span>{t('filterAgeTo')}</span>
+                          <input type="text" inputmode="numeric" maxlength="3" placeholder="24" value={bounds.max ?? ''} oninput={(e) => setAgeEnd('max', e.currentTarget.value)} />
+                        </label>
+                        <p class="age-range-hint">{t('filterAgeHint')}</p>
+                      </div>
+                    {/if}
                   </fieldset>
                 {/if}
               </div>
@@ -833,6 +880,10 @@
   }
 
   .filter-option span { flex: 1; }
+  .age-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 8px 12px 8px 24px; }
+  .age-range-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: var(--text2); }
+  .age-range-field input { min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 1rem; }
+  .age-range-hint { grid-column: 1 / -1; margin: 0; font-size: 0.75rem; color: var(--text2); }
   .filter-option:hover { background: color-mix(in srgb, var(--accent) 8%, var(--surface2)); }
 
   .filter-option.selected {
