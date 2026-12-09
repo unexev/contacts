@@ -62,3 +62,27 @@ test('validatePartnershipInput needs a name and sane dates, and trims', () => {
     { ok: true, value: { name: 'Ana', start: '2019-03-12', end: '2019-03-12' } },
   );
 });
+
+import initSqlJs from 'sql.js';
+import schema from '../utils/dbSchema.js';
+import { LIST_PARTNERSHIPS_SQL } from '../utils/partnershipSql.ts';
+
+test('the list query keeps the name but drops the link when the linked contact is gone', async () => {
+  const SQL = await initSqlJs();
+  const raw = new SQL.Database();
+  raw.exec('PRAGMA foreign_keys = ON');
+  raw.exec(schema.createTablesSql);
+  raw.run("INSERT INTO contact (contact_id, first_name, surname) VALUES ('c1', 'A', 'B'), ('c2', 'Laura', 'P')");
+  raw.run("INSERT INTO contact_partnership (contact_id, partner_name, partner_contact_id, start_date) VALUES ('c1', 'Laura', 'c2', '2019-03-12'), ('c1', 'Camila', NULL, '2015-06-01')");
+  const list = () => {
+    const stmt = raw.prepare(LIST_PARTNERSHIPS_SQL);
+    stmt.bind(['c1']);
+    const out = [];
+    while (stmt.step()) out.push(stmt.getAsObject());
+    stmt.free();
+    return out;
+  };
+  assert.deepEqual(list().map((r) => [r.partner_name, r.partner_contact_id]), [['Laura', 'c2'], ['Camila', null]]);
+  raw.run("DELETE FROM contact WHERE contact_id = 'c2'");
+  assert.deepEqual(list().map((r) => [r.partner_name, r.partner_contact_id]), [['Laura', null], ['Camila', null]]);
+});

@@ -121,6 +121,25 @@ export interface ContactNationality {
     note: string | null;
 }
 
+export interface ContactPartnership {
+    id: number;
+    contact_id: string;
+    partner_name: string;
+    partner_contact_id: string | null;
+    start_date: string | null;
+    end_date: string | null;
+    notes: string | null;
+}
+
+/** What the partnership form hands to add/update; dates are ISO or null. */
+export interface PartnershipValues {
+    name: string;
+    partnerContactId: string | null;
+    start: string | null;
+    end: string | null;
+    notes: string | null;
+}
+
 export interface ContactInput {
     first_name: string;
     middle_name?: string;
@@ -182,6 +201,10 @@ export interface ContactsContextType {
     addLocation: (contactId: string, value: LocationValues) => Promise<boolean>;
     updateLocation: (id: number, value: LocationValues) => Promise<boolean>;
     deleteLocation: (id: number) => Promise<boolean>;
+    getPartnerships: (contactId: string) => Promise<ContactPartnership[]>;
+    addPartnership: (contactId: string, value: PartnershipValues) => Promise<boolean>;
+    updatePartnership: (id: number, value: PartnershipValues) => Promise<boolean>;
+    deletePartnership: (id: number) => Promise<boolean>;
     getNationalities: (contactId: string) => Promise<ContactNationality[]>;
     addNationality: (contactId: string, value: NationalityValues) => Promise<boolean>;
     updateNationality: (id: number, value: NationalityValues) => Promise<boolean>;
