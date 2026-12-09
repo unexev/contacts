@@ -1,10 +1,11 @@
 <script>
-  import { A, apiAll } from '$lib/api.svelte.js';
+  import { A, api, apiAll } from '$lib/api.svelte.js';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
   import { t, locale } from '$lib/i18n.svelte.js';
   import ErrorNotice from '$lib/components/ErrorNotice.svelte';
-  import { ChevronLeft, ChevronRight, Cake } from '@lucide/svelte';
+  import { ChevronLeft, ChevronRight, Cake, Heart } from '@lucide/svelte';
+  import { anniversaryDay } from '$lib/partnerships.js';
   import { calculateAge, parseContactDate } from '$lib/date.js';
   import { getCached, setCached, isFresh, cacheGeneration } from '$lib/cache.svelte.js';
 
@@ -14,6 +15,9 @@
   let loading = $state(false);
   let loadError = $state(false);
   let fetchId = 0;
+  // Current partnerships that started in the shown month, by day: [{ contact_id, name, partner, years }].
+  let anniversaries = $state({});
+  let anniversaryFetchId = 0;
   let selectedDay = $state(null);
   let showModal = $state(false);
 
@@ -37,7 +41,32 @@
   }
 
   // Stale-while-revalidate: show the cached month right away, refetch only when stale.
+  function groupAnniversaries(list, year) {
+    const map = {};
+    for (const a of list || []) {
+      const day = anniversaryDay(a.start_date, year);
+      const years = year - Number(String(a.start_date).slice(0, 4));
+      if (day === null || years <= 0) continue; // started this year or later: nothing to celebrate yet
+      (map[day] ??= []).push({ contact_id: a.contact_id, name: a.contact_name, partner: a.partner_name, years });
+    }
+    return map;
+  }
+
+  // Anniversaries are an extra: a failure leaves the month without them instead of showing an error.
+  async function loadAnniversaries() {
+    const myId = ++anniversaryFetchId;
+    const year = currentYear;
+    try {
+      const list = await api(`/api/anniversaries?month=${currentMonth + 1}`);
+      if (myId === anniversaryFetchId) anniversaries = groupAnniversaries(Array.isArray(list) ? list : [], year);
+    } catch (err) {
+      if (myId === anniversaryFetchId) anniversaries = {};
+    }
+  }
+
   function loadBirthdays() {
+    anniversaries = {};
+    loadAnniversaries();
     const key = `birthdays:${currentYear}-${currentMonth}`;
     const cached = getCached(key);
     if (cached) {
@@ -107,7 +136,7 @@
   }
 
   function selectDay(day) {
-    if (birthdays[day]?.length) {
+    if (birthdays[day]?.length || anniversaries[day]?.length) {
       selectedDay = day;
       showModal = true;
     }
@@ -149,10 +178,12 @@
 
   function dayLabel(day) {
     const count = birthdays[day]?.length || 0;
+    const annCount = anniversaries[day]?.length || 0;
     const name = t('monthsLong')[currentMonth];
     // Spanish writes months in lowercase inside a sentence.
     const month = locale.value === 'es' ? name.toLowerCase() : name;
-    return count ? t('calendarDayBirthdays').replace('{day}', day).replace('{month}', month).replace('{count}', count) : `${day} ${month}`;
+    const base = count ? t('calendarDayBirthdays').replace('{day}', day).replace('{month}', month).replace('{count}', count) : `${day} ${month}`;
+    return annCount ? `${base}, ${t('calendarDayAnniversaries').replace('{count}', annCount)}` : base;
   }
 
   function onWindowKeydown(event) {
@@ -191,16 +222,17 @@
         <button
           class="day-cell"
           class:today={isToday(cell.day)}
-          class:has-birthday={birthdays[cell.day]?.length}
+          class:has-birthday={birthdays[cell.day]?.length || anniversaries[cell.day]?.length}
           aria-label={dayLabel(cell.day)}
           onclick={() => selectDay(cell.day)}
         >
           <span class="day-number">{cell.day}</span>
-          {#if birthdays[cell.day]?.length}
+          {#if birthdays[cell.day]?.length || anniversaries[cell.day]?.length}
             <div class="birthday-dots">
-              {#each { length: Math.min(birthdays[cell.day].length, 3) } as _, i}
+              {#each { length: Math.min(birthdays[cell.day]?.length || 0, 3) } as _, i}
                 <span class="dot"></span>
               {/each}
+              {#if anniversaries[cell.day]?.length}<Heart size={10} class="anniversary-mark" aria-hidden="true" />{/if}
             </div>
           {/if}
         </button>
@@ -216,7 +248,7 @@
   {/if}
 </div>
 
-{#if showModal && selectedDay && birthdays[selectedDay]}
+{#if showModal && selectedDay && (birthdays[selectedDay] || anniversaries[selectedDay])}
   <div
     class="modal-overlay"
     role="button"
@@ -230,7 +262,7 @@
         <button class="modal-close" onclick={() => showModal = false} aria-label={t('calendarClose')}>X</button>
       </div>
       <div class="birthday-list">
-        {#each birthdays[selectedDay] as contact}
+        {#each birthdays[selectedDay] ?? [] as contact}
           <button
             class="birthday-item"
             onclick={() => { showModal = false; goto(`/contacts/${contact.contact_id}`); }}
@@ -245,12 +277,27 @@
             <span class="birthday-arrow">></span>
           </button>
         {/each}
+        {#if anniversaries[selectedDay]?.length}
+          <h3 class="anniversary-heading">{t('calendarAnniversaries')}</h3>
+          {#each anniversaries[selectedDay] as a}
+            <button class="birthday-item" onclick={() => { showModal = false; goto(`/contacts/${a.contact_id}`); }}>
+              <div class="birthday-avatar anniversary-avatar"><Heart size={16} aria-hidden="true" /></div>
+              <div class="birthday-info">
+                <div class="birthday-name">{t('calendarAnniversaryOf').replace('{name}', a.name).replace('{partner}', a.partner).replace('{years}', a.years === 1 ? t('partnershipYearsOne') : t('partnershipYearsMany').replace('{n}', a.years))}</div>
+              </div>
+              <span class="birthday-arrow">></span>
+            </button>
+          {/each}
+        {/if}
       </div>
     </div>
   </div>
 {/if}
 
 <style>
+  .anniversary-heading { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text2); margin: 12px 0 4px; }
+  .anniversary-avatar { display: flex; align-items: center; justify-content: center; }
+  :global(.anniversary-mark) { color: #e0457b; }
   .calendar-page { padding-bottom: 40px; }
 
   .calendar-header {
