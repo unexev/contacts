@@ -146,4 +146,12 @@ func TestPartnershipsAgainstPostgres(t *testing.T) {
 	if an, _ := s.ListAnniversaries(user, 4); len(an) != 0 {
 		t.Errorf("anniversaries in April = %+v, want none", an)
 	}
+
+	// a malformed start date (it can only come from an import) must not break the endpoint
+	if _, err := pool.Exec(ctx, `INSERT INTO contact_partnerships (user_id, contact_id, partnership_id, partner_name, start_date, updated_at) VALUES ($1, 'c1', 'bad-date', 'Mala', '2019-3-12x', 1)`, user); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ListAnniversaries(user, 3); err != nil {
+		t.Errorf("a malformed start_date broke ListAnniversaries: %v", err)
+	}
 }

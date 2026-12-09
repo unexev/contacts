@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1 },
   name: { fontSize: 16, fontWeight: '500' },
-  nameLink: { minHeight: 24, justifyContent: 'center' },
+  nameLink: { minHeight: 44, justifyContent: 'center' },
   meta: { fontSize: 13, marginTop: 2 },
   hint: { fontSize: 12, marginTop: 4 },
   linkedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },

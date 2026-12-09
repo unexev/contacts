@@ -87,8 +87,8 @@ func (s *Store) ListAnniversaries(userID string, month int) ([]model.Anniversary
 		 FROM contact_partnerships p
 		 JOIN contacts c ON c.user_id = p.user_id AND c.contact_id = p.contact_id AND COALESCE(c.deleted, 0) = 0
 		 WHERE p.user_id = $1 AND COALESCE(p.deleted, 0) = 0 AND p.end_date IS NULL
-		   AND p.start_date ~ '^\d{4}-\d{2}-\d{2}$' AND substring(p.start_date from 6 for 2)::int = $2
-		 ORDER BY substring(p.start_date from 9 for 2)::int, p.partnership_id`, userID, month)
+		   AND p.start_date ~ '^\d{4}-\d{2}-\d{2}$' AND substring(p.start_date from 6 for 2) = lpad($2::int::text, 2, '0')
+		 ORDER BY substring(p.start_date from 9 for 2), p.partnership_id`, userID, month)
 	if err != nil {
 		return nil, err
 	}
