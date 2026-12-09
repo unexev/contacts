@@ -29,6 +29,7 @@ type ExportData struct {
 	ContactOrgs   []SyncContactOrg    `json:"contact_organizations"`
 	Locations     []SyncLocation      `json:"locations"`
 	Nationalities []SyncNationality   `json:"nationalities"`
+	Partnerships  []SyncPartnership   `json:"partnerships"`
 }
 
 // Export is the downloadable document.
@@ -84,6 +85,7 @@ func buildExport(c SyncChanges, contactIDs map[string]bool, now time.Time) Expor
 		ContactOrgs:   live(c.ContactOrgs, func(x SyncContactOrg) string { return x.ContactID }, keep),
 		Locations:     live(c.Locations, func(x SyncLocation) string { return x.ContactID }, keep),
 		Nationalities: live(c.Nationalities, func(x SyncNationality) string { return x.ContactID }, keep),
+		Partnerships:  live(c.Partnerships, func(x SyncPartnership) string { return x.ContactID }, keep),
 	}
 	d.Contacts = live(c.Contacts, func(x model.Contact) string { return x.ContactID }, keep)
 

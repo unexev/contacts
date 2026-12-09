@@ -29,6 +29,11 @@ func sampleChanges() SyncChanges {
 			{Row: SyncOrganization{Organization: model.Organization{OrganizationID: "o2"}}},
 			{Row: SyncOrganization{Organization: model.Organization{OrganizationID: "o3"}}, Deleted: true},
 		},
+		Partnerships: []SyncRow[SyncPartnership]{
+			{Row: SyncPartnership{ContactPartnership: model.ContactPartnership{ContactID: "a", PartnershipID: "r1", PartnerName: "Laura"}}},
+			{Row: SyncPartnership{ContactPartnership: model.ContactPartnership{ContactID: "a", PartnershipID: "r2", PartnerName: "Camila"}}, Deleted: true},
+			{Row: SyncPartnership{ContactPartnership: model.ContactPartnership{ContactID: "b", PartnershipID: "r3", PartnerName: "Eva"}}},
+		},
 		ContactOrgs: []SyncRow[SyncContactOrg]{
 			{Row: SyncContactOrg{ContactOrganization: model.ContactOrganization{ContactID: "a", OrganizationID: "o1"}}},
 			{Row: SyncContactOrg{ContactOrganization: model.ContactOrganization{ContactID: "b", OrganizationID: "o2"}}},
@@ -51,6 +56,10 @@ func TestBuildExportFullDropsTombstonesAndOrphans(t *testing.T) {
 	if len(e.Data.Organizations) != 2 {
 		t.Errorf("organizations = %d, want 2 (deleted one dropped)", len(e.Data.Organizations))
 	}
+	// r2 is deleted.
+	if len(e.Data.Partnerships) != 2 {
+		t.Errorf("partnerships = %d, want 2 (deleted one dropped)", len(e.Data.Partnerships))
+	}
 }
 
 func TestBuildExportFilteredKeepsOnlySelection(t *testing.T) {
@@ -67,6 +76,9 @@ func TestBuildExportFilteredKeepsOnlySelection(t *testing.T) {
 	if len(e.Data.Organizations) != 1 || e.Data.Organizations[0].OrganizationID != "o1" {
 		t.Errorf("organizations = %+v, want only o1", e.Data.Organizations)
 	}
+	if len(e.Data.Partnerships) != 1 || e.Data.Partnerships[0].PartnershipID != "r1" {
+		t.Errorf("partnerships = %+v, want only r1", e.Data.Partnerships)
+	}
 }
 
 func TestBuildExportEmptyArraysNotNull(t *testing.T) {
@@ -81,8 +93,8 @@ func TestBuildExportEmptyArraysNotNull(t *testing.T) {
 	if err := json.Unmarshal(b, &out); err != nil {
 		t.Fatal(err)
 	}
-	if len(out.Data) != 13 {
-		t.Errorf("tables = %d, want 13", len(out.Data))
+	if len(out.Data) != 14 {
+		t.Errorf("tables = %d, want 14", len(out.Data))
 	}
 	for name, raw := range out.Data {
 		if string(raw) != "[]" {

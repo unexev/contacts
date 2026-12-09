@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -53,6 +54,19 @@ func validatePartnership(p model.ContactPartnership) error {
 		}
 	}
 	return nil
+}
+
+// parsePartnershipPush reads and validates a partnership sent by a device.
+func parsePartnershipPush(c pushChange) (model.ContactPartnership, error) {
+	var p model.ContactPartnership
+	if err := json.Unmarshal(c.Data, &p); err != nil {
+		return p, errors.New("invalid partnership data")
+	}
+	p.PartnershipID, p.ContactID = c.ID, c.ContactID
+	if err := validatePartnership(p); err != nil {
+		return p, err
+	}
+	return normalizePartnership(p), nil
 }
 
 func (a *App) listPartnerships(w http.ResponseWriter, r *http.Request) {

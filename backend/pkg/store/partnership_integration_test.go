@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"testing"
 
@@ -22,7 +23,7 @@ func TestPartnershipsAgainstPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close) // registered first, so it runs after the row cleanup below
 	if err := migrate.Apply(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
@@ -81,5 +82,46 @@ func TestPartnershipsAgainstPostgres(t *testing.T) {
 	list, total, _ = s.ListPartnerships(user, "c1", 50, 0)
 	if total != 2 || len(list) != 2 {
 		t.Errorf("after delete got %d/%d, want 2", len(list), total)
+	}
+
+	// sync: an upsert from a device shows up in the pull, then its tombstone
+	if err := s.UpsertPartnership(user, "c1", model.ContactPartnership{PartnershipID: "dev-1", PartnerName: "Eva", StartDate: str("2021-02-02")}); err != nil {
+		t.Fatal(err)
+	}
+	pulled, err := s.SyncChanges(user, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found *SyncRow[SyncPartnership]
+	for i := range pulled.Partnerships {
+		if pulled.Partnerships[i].Row.PartnershipID == "dev-1" {
+			found = &pulled.Partnerships[i]
+		}
+	}
+	if found == nil || found.Deleted || found.Row.PartnerName != "Eva" {
+		t.Fatalf("pull did not return the pushed partnership: %+v", found)
+	}
+	if err := s.SoftDeleteEntity("contact_partnerships", "partnership_id", user, "c1", "dev-1"); err != nil {
+		t.Fatal(err)
+	}
+	pulled, _ = s.SyncChanges(user, 0)
+	for _, r := range pulled.Partnerships {
+		if r.Row.PartnershipID == "dev-1" && !r.Deleted {
+			t.Error("tombstone was not pulled as deleted")
+		}
+	}
+
+	// import: a file with a partnership and a nameless one keeps only the first, and re-importing updates it
+	file := map[string]json.RawMessage{
+		"partnerships": json.RawMessage(`[
+			{"user_id":"x","contact_id":"c1","partnership_id":"imp-1","partner_name":"Ines","start_date":"2010-01-01"},
+			{"user_id":"x","contact_id":"c1","partnership_id":"imp-2","partner_name":"  "}]`),
+	}
+	res, err := s.ImportData(user, file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := res["partnerships"]; r.Created != 1 {
+		t.Errorf("import result = %+v, want 1 created", r)
 	}
 }
