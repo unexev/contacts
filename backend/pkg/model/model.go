@@ -208,3 +208,16 @@ type Organization struct {
 	Name           string `json:"name"`
 	UserID         string `json:"-"`
 }
+
+// ContactPartnership is one stage of a contact's romantic history. The partner
+// is a free-text name; PartnerContactID links to a contact when there is one.
+type ContactPartnership struct {
+	UserID           string  `json:"user_id"`
+	ContactID        string  `json:"contact_id"`
+	PartnershipID    string  `json:"partnership_id"`
+	PartnerName      string  `json:"partner_name"`
+	PartnerContactID *string `json:"partner_contact_id"`
+	StartDate        *string `json:"start_date"`
+	EndDate          *string `json:"end_date"`
+	Notes            *string `json:"notes"`
+}

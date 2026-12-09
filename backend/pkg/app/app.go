@@ -123,6 +123,10 @@ func (a *App) Handler() http.Handler {
 				r.Post("/contacts/{id}/locations", a.createLocation)
 				r.Put("/contacts/{id}/locations/{locationId}", a.updateLocation)
 				r.Delete("/contacts/{id}/locations/{locationId}", a.deleteLocation)
+				r.Get("/contacts/{id}/partnerships", a.listPartnerships)
+				r.Post("/contacts/{id}/partnerships", a.createPartnership)
+				r.Put("/contacts/{id}/partnerships/{partnershipId}", a.updatePartnership)
+				r.Delete("/contacts/{id}/partnerships/{partnershipId}", a.deletePartnership)
 
 				r.Get("/contacts/{id}/nationalities", a.listNationalities)
 				r.Post("/contacts/{id}/nationalities", a.createNationality)
