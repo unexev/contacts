@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS contact_partnerships (
     notes TEXT,
     updated_at BIGINT DEFAULT 0,
     deleted INT DEFAULT 0,
-    PRIMARY KEY (user_id, partnership_id)
+    PRIMARY KEY (user_id, contact_id, partnership_id)
 );
 CREATE INDEX IF NOT EXISTS idx_contact_partnerships_contact ON contact_partnerships(user_id, contact_id);
 CREATE INDEX IF NOT EXISTS idx_contact_partnerships_updated ON contact_partnerships(user_id, updated_at);

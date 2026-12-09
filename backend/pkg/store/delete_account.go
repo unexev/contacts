@@ -11,6 +11,7 @@ import (
 var userOwnedTables = []string{
 	"contact_organizations",
 	"contact_relationships",
+	"contact_partnerships",
 	"contact_bank_accounts",
 	"identity_cards",
 	"contact_keywords",

@@ -52,6 +52,7 @@ var entityRanks = map[string]int{
 	"contact_organization": 10,
 	"location":              11,
 	"nationality":           12,
+	"partnership":           13,
 }
 
 func (a *App) syncPush(w http.ResponseWriter, r *http.Request) {
@@ -168,6 +169,7 @@ func (a *App) applyPushDelete(userID string, c pushChange) (string, int, string)
 		"contact_organization": {"contact_organizations", "organization_id"},
 		"location":              {"contact_locations", "location_id"},
 		"nationality":           {"contact_nationalities", "nationality_id"},
+		"partnership":           {"contact_partnerships", "partnership_id"},
 		"organization":          {"organizations", "organization_id"},
 	}
 
@@ -318,6 +320,16 @@ func (a *App) applyPushUpsert(userID string, c pushChange) (string, int, string)
 		}
 		l.LocationID = c.ID
 		if err := a.store.UpsertLocation(userID, c.ContactID, l); err != nil {
+			return pushError, http.StatusInternalServerError, err.Error()
+		}
+		return pushApplied, http.StatusOK, ""
+
+	case "partnership":
+		p, err := parsePartnershipPush(c)
+		if err != nil {
+			return pushInvalid, http.StatusBadRequest, err.Error()
+		}
+		if err := a.store.UpsertPartnership(userID, c.ContactID, p); err != nil {
 			return pushError, http.StatusInternalServerError, err.Error()
 		}
 		return pushApplied, http.StatusOK, ""

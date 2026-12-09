@@ -225,6 +225,25 @@ func (s *Store) UpsertLocation(userID, contactID string, l model.ContactLocation
 	return err
 }
 
+// UpsertPartnership
+func (s *Store) UpsertPartnership(userID, contactID string, p model.ContactPartnership) error {
+	updatedAt := time.Now().UnixMilli()
+	_, err := s.pool.Exec(context.Background(),
+		`INSERT INTO contact_partnerships (user_id, contact_id, partnership_id, partner_name, partner_contact_id, start_date, end_date, notes, updated_at, deleted)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 0)
+		 ON CONFLICT (user_id, contact_id, partnership_id) DO UPDATE
+		 SET partner_name = EXCLUDED.partner_name,
+		     partner_contact_id = EXCLUDED.partner_contact_id,
+		     start_date = EXCLUDED.start_date,
+		     end_date = EXCLUDED.end_date,
+		     notes = EXCLUDED.notes,
+		     updated_at = EXCLUDED.updated_at,
+		     deleted = 0`,
+		userID, contactID, p.PartnershipID, p.PartnerName, p.PartnerContactID, p.StartDate, p.EndDate, p.Notes, updatedAt,
+	)
+	return err
+}
+
 // UpsertNationality
 func (s *Store) UpsertNationality(userID, contactID string, n model.ContactNationality) error {
 	updatedAt := time.Now().UnixMilli()

@@ -67,6 +67,11 @@ type SyncRelationship struct {
 	UpdatedAt int64 `json:"updated_at"`
 }
 
+type SyncPartnership struct {
+	model.ContactPartnership
+	UpdatedAt int64 `json:"updated_at"`
+}
+
 type SyncContactOrg struct {
 	model.ContactOrganization
 	UpdatedAt int64 `json:"updated_at"`
@@ -103,6 +108,7 @@ type SyncChanges struct {
 	ContactOrgs    []SyncRow[SyncContactOrg]     `json:"contact_organizations"`
 	Locations      []SyncRow[SyncLocation]       `json:"locations"`
 	Nationalities  []SyncRow[SyncNationality]    `json:"nationalities"`
+	Partnerships   []SyncRow[SyncPartnership]    `json:"partnerships"`
 }
 
 func syncRows[T any](ctx context.Context, tx pgx.Tx, query string, userID string, since int64, scan func(pgx.Rows, *T, *int) error) ([]SyncRow[T], error) {
@@ -149,6 +155,7 @@ func (s *Store) SyncChanges(userID string, since int64) (SyncChanges, error) {
 		ContactOrgs:   []SyncRow[SyncContactOrg]{},
 		Locations:     []SyncRow[SyncLocation]{},
 		Nationalities: []SyncRow[SyncNationality]{},
+		Partnerships:  []SyncRow[SyncPartnership]{},
 	}
 
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
@@ -308,6 +315,18 @@ func (s *Store) SyncChanges(userID string, since int64) (SyncChanges, error) {
 		userID, since,
 		func(r pgx.Rows, n *SyncNationality, deleted *int) error {
 			return r.Scan(&n.UserID, &n.ContactID, &n.NationalityID, &n.CountryCode, &n.AcquiredAt, &n.Note, &n.UpdatedAt, deleted)
+		}); err != nil {
+		return SyncChanges{}, err
+	}
+
+	// Partnerships (the link is sent as stored; clients drop it when the contact is gone)
+	if out.Partnerships, err = syncRows(ctx, tx,
+		`SELECT user_id, contact_id, partnership_id, partner_name, partner_contact_id, start_date, end_date, notes, updated_at, COALESCE(deleted, 0)
+		 FROM contact_partnerships WHERE user_id = $1 AND updated_at >= $2 ORDER BY updated_at, partnership_id`,
+		userID, since,
+		func(r pgx.Rows, p *SyncPartnership, deleted *int) error {
+			return r.Scan(&p.UserID, &p.ContactID, &p.PartnershipID, &p.PartnerName, &p.PartnerContactID,
+				&p.StartDate, &p.EndDate, &p.Notes, &p.UpdatedAt, deleted)
 		}); err != nil {
 		return SyncChanges{}, err
 	}
