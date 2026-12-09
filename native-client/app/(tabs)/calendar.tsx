@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -75,11 +75,12 @@ export default function CalendarScreen() {
   }, [contacts]);
 
   const [anniversaryRows, setAnniversaryRows] = useState<PartnershipAnniversary[]>([]);
-  useEffect(() => {
+  // Tab screens stay mounted: re-read when the screen regains focus so a partner added elsewhere shows up.
+  useFocusEffect(useCallback(() => {
     let active = true;
     getAnniversaries(viewMonth).then(rows => { if (active) setAnniversaryRows(rows); });
     return () => { active = false; };
-  }, [viewMonth, contacts, getAnniversaries]);
+  }, [viewMonth, contacts, getAnniversaries]));
 
   // Started this year or later: nothing to celebrate yet.
   const anniversaryMap = useMemo(() => {

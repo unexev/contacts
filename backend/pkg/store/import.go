@@ -103,6 +103,11 @@ func (s *Store) ImportData(userID string, data map[string]json.RawMessage) (Impo
 				return nil, fmt.Errorf("%w: contact_organizations", ErrInvalidImport)
 			}
 		}
+		if t.key == "partnerships" {
+			if raw, err = sanitizePartnershipRows(raw); err != nil {
+				return nil, fmt.Errorf("%w: partnerships", ErrInvalidImport)
+			}
+		}
 		res, err := importTableRows(ctx, tx, userID, t, raw, now)
 		if err != nil {
 			return nil, wrapImportErr(t.key, err)
@@ -372,4 +377,48 @@ func remapOrganizationIDs(raw json.RawMessage, idMap map[string]string) (json.Ra
 		}
 	}
 	return json.Marshal(rows)
+}
+
+// sanitizePartnershipRows applies to an imported file the rules REST and sync
+// enforce on partnerships: nameless rows and rows that end before they start are
+// dropped, impossible dates become null, and a link to the contact itself is cleared.
+func sanitizePartnershipRows(raw json.RawMessage) (json.RawMessage, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return raw, nil
+	}
+	var rows []map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return nil, err
+	}
+	str := func(v json.RawMessage) string {
+		var s string
+		if json.Unmarshal(v, &s) != nil {
+			return ""
+		}
+		return strings.TrimSpace(s)
+	}
+	date := func(row map[string]json.RawMessage, key string) (time.Time, bool) {
+		d, err := time.Parse("2006-01-02", str(row[key]))
+		if err != nil {
+			row[key] = json.RawMessage("null")
+			return time.Time{}, false
+		}
+		return d, true
+	}
+	out := make([]map[string]json.RawMessage, 0, len(rows))
+	for _, row := range rows {
+		if str(row["partner_name"]) == "" {
+			continue
+		}
+		if link := str(row["partner_contact_id"]); link != "" && link == str(row["contact_id"]) {
+			row["partner_contact_id"] = json.RawMessage("null")
+		}
+		start, okStart := date(row, "start_date")
+		end, okEnd := date(row, "end_date")
+		if okStart && okEnd && end.Before(start) {
+			continue
+		}
+		out = append(out, row)
+	}
+	return json.Marshal(out)
 }
