@@ -10,6 +10,7 @@ import DetailInfoRow from '../../components/contact/DetailInfoRow';
 import { useSharedStyles } from '../../components/contact/contactStyles';
 import LocationsCard from '../../components/contact/LocationsCard';
 import NationalitiesCard from '../../components/contact/NationalitiesCard';
+import PartnershipsCard from '../../components/contact/PartnershipsCard';
 import MoreDetails from '../../components/contact/MoreDetails';
 import KeywordsCard from '../../components/contact/KeywordsCard';
 import DocumentsCard from '../../components/contact/DocumentsCard';
@@ -20,7 +21,7 @@ import RelationshipsCard from '../../components/contact/RelationshipsCard';
 import UrlsCard from '../../components/contact/UrlsCard';
 import ContactPhoto, { PhotoHeaderButton, useContactPhoto } from '../../components/contact/ContactPhoto';
 import { useAuth } from '../../utils/authContext';
-import { ContactBankAccount, ContactEmail, ContactKeyword, ContactLocation, ContactNationality, ContactNote, ContactOrganization, ContactPhone, ContactUrl, IdentityCard, Relationship, useContacts } from '../../utils/context';
+import { ContactBankAccount, ContactEmail, ContactKeyword, ContactLocation, ContactNationality, ContactNote, ContactOrganization, ContactPartnership, ContactPhone, ContactUrl, IdentityCard, Relationship, useContacts } from '../../utils/context';
 import { useI18n } from '../../utils/i18n';
 import { listLabel } from '../../utils/listLabels';
 import { useResponsive } from '../../utils/responsive';
@@ -36,7 +37,7 @@ export default function ContactDetailScreen() {
   const { colors } = useTheme();
   const shared = useSharedStyles();
   const { apiSession } = useAuth();
-  const { getContact, getIdentityCards, getRelationships, getContactOrganizations, getContactPhones, getContactEmails, getContactKeywords, getBankAccounts, getLocations, getNationalities, getContactNotes, getContactUrls, getMaritalStatuses, deleteContact } = useContacts();
+  const { getContact, getIdentityCards, getRelationships, getContactOrganizations, getContactPhones, getContactEmails, getContactKeywords, getBankAccounts, getLocations, getNationalities, getPartnerships, getContactNotes, getContactUrls, getMaritalStatuses, deleteContact } = useContacts();
 
   const [contact, setContact] = useState<ContactDetail | null>(null);
   const [identityCards, setIdentityCards] = useState<IdentityCard[]>([]);
@@ -48,6 +49,7 @@ export default function ContactDetailScreen() {
   const [bankAccounts, setBankAccounts] = useState<ContactBankAccount[]>([]);
   const [locations, setLocations] = useState<ContactLocation[]>([]);
   const [nationalities, setNationalities] = useState<ContactNationality[]>([]);
+  const [partnerships, setPartnerships] = useState<ContactPartnership[]>([]);
   const [notes, setNotes] = useState<ContactNote[]>([]);
   const [contactUrls, setContactUrls] = useState<ContactUrl[]>([]);
   const [maritalLabels, setMaritalLabels] = useState<Record<string, string>>({});
@@ -112,11 +114,13 @@ export default function ContactDetailScreen() {
       setLocations(locs);
       const nats = await getNationalities(contactId);
       setNationalities(nats);
+      const parts = await getPartnerships(contactId);
+      setPartnerships(parts);
       setNotes(await getContactNotes(contactId));
       const urls = await getContactUrls(contactId);
       setContactUrls(urls);
       setCollapsedKeys([
-        ['documents', cards], ['relationships', rels], ['organizations', orgs], ['keywords', kws],
+        ['documents', cards], ['relationships', rels], ['partnerships', parts], ['organizations', orgs], ['keywords', kws],
         ['nationalities', nats], ['locations', locs], ['bank', banks], ['urls', urls],
       ].filter(([, list]) => (list as unknown[]).length === 0).map(([k]) => k as string));
       const statuses = await getMaritalStatuses();
@@ -189,6 +193,7 @@ export default function ContactDetailScreen() {
   const sections: { key: string; label: string; node: React.ReactNode }[] = [
     { key: 'documents', label: t.documents.title, node: <DocumentsCard contactId={contactId} initialCards={identityCards} /> },
     { key: 'relationships', label: t.relationships.title, node: <RelationshipsCard contactId={contactId} initialRelationships={relationships} onNavigate={cid => router.push(`/contact/${cid}`)} /> },
+    { key: 'partnerships', label: t.partnerships.title, node: <PartnershipsCard contactId={contactId} initialPartnerships={partnerships} onNavigate={cid => router.push(`/contact/${cid}`)} /> },
     { key: 'organizations', label: t.organizations.title, node: <OrganizationsCard contactId={contactId} birthdate={contact.birthdate} initialOrganizations={organizations} /> },
     { key: 'keywords', label: t.keywords.title, node: <KeywordsCard contactId={contactId} initialKeywords={keywords} /> },
     { key: 'nationalities', label: t.nationalities.title, node: <NationalitiesCard contactId={contactId} initialNationalities={nationalities} /> },
