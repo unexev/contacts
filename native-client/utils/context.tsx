@@ -23,6 +23,7 @@ export type {
     ContactKeyword,
     ContactNote,
     ContactOrganization,
+    ContactPartnership,
     ContactPhone,
     ContactsContextType,
     ContactUrl,

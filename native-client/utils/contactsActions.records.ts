@@ -5,13 +5,16 @@ import { toDisplay, toUpper } from './contactUtils';
 import { toTitleDisplay } from './textFormat';
 import type { CreateContactsActionsParams } from './contactsActionsShared';
 import type { LocationValues } from './placeRecords';
-import type { NationalityValues } from './contactsTypes';
+import type { NationalityValues, PartnershipValues } from './contactsTypes';
+import { LIST_PARTNERSHIPS_SQL } from './partnershipSql';
+import { sortPartnerships } from './partnerships';
 import type {
     Contact,
     ContactBankAccount,
     ContactLocation,
     ContactNationality,
     ContactOrganization,
+    ContactPartnership,
     ContactsContextType,
     IdentityCard,
     MaritalStatus,
@@ -46,6 +49,10 @@ export function createContactsRecordActions({
     | 'addLocation'
     | 'updateLocation'
     | 'deleteLocation'
+    | 'getPartnerships'
+    | 'addPartnership'
+    | 'updatePartnership'
+    | 'deletePartnership'
     | 'getNationalities'
     | 'addNationality'
     | 'updateNationality'
@@ -276,6 +283,39 @@ export function createContactsRecordActions({
         } catch (e) { console.error(e); return false; }
     };
 
+    const getPartnerships = async (contactId: string): Promise<ContactPartnership[]> => {
+        try {
+            return sortPartnerships(await db.getAllAsync<ContactPartnership>(LIST_PARTNERSHIPS_SQL, contactId));
+        } catch (e) { console.error(e); return []; }
+    };
+
+    const addPartnership = async (contactId: string, v: PartnershipValues): Promise<boolean> => {
+        try {
+            await db.runAsync(
+                'INSERT INTO contact_partnership (contact_id, partner_name, partner_contact_id, start_date, end_date, notes) VALUES (?, ?, ?, ?, ?, ?)',
+                contactId, v.name, v.partnerContactId, v.start, v.end, v.notes
+            );
+            return true;
+        } catch (e) { console.error(e); return false; }
+    };
+
+    const updatePartnership = async (id: number, v: PartnershipValues): Promise<boolean> => {
+        try {
+            await db.runAsync(
+                "UPDATE contact_partnership SET partner_name = ?, partner_contact_id = ?, start_date = ?, end_date = ?, notes = ?, updated_at = datetime('now') WHERE id = ?",
+                v.name, v.partnerContactId, v.start, v.end, v.notes, id
+            );
+            return true;
+        } catch (e) { console.error(e); return false; }
+    };
+
+    const deletePartnership = async (id: number): Promise<boolean> => {
+        try {
+            await db.runAsync('DELETE FROM contact_partnership WHERE id = ?', id);
+            return true;
+        } catch (e) { console.error(e); return false; }
+    };
+
     const getNationalities = async (contactId: string): Promise<ContactNationality[]> => {
         try {
             return await db.getAllAsync<ContactNationality>('SELECT * FROM contact_nationality WHERE contact_id = ? ORDER BY id ASC', contactId);
@@ -418,6 +458,10 @@ export function createContactsRecordActions({
         addLocation,
         updateLocation,
         deleteLocation,
+        getPartnerships,
+        addPartnership,
+        updatePartnership,
+        deletePartnership,
         getNationalities,
         addNationality,
         updateNationality,
