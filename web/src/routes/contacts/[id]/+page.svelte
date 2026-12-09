@@ -2,7 +2,8 @@
   import { shrinkPhoto } from '$lib/photo.js';
   import { A, api } from '$lib/api.svelte.js';
   import { currentContact, loading } from '$lib/stores.svelte.js';
-  import { t } from '$lib/i18n.svelte.js';
+  import { t, locale } from '$lib/i18n.svelte.js';
+  import { partnershipSummary, sortPartnerships } from '$lib/partnerships.js';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import { onMount } from 'svelte';
@@ -192,6 +193,24 @@
 
   function editSection(section, add = false) {
     goto(`/contacts/${contactId}/edit?${add ? 'add' : 'section'}=${section}`);
+  }
+
+  function partnerDate(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+    if (!m) return '';
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function partnerYears(n) {
+    return n === 1 ? t('partnershipYearsOne') : t('partnershipYearsMany').replace('{n}', n);
+  }
+  function partnerRange(p, summary) {
+    const years = summary.years === null ? '' : ` · ${partnerYears(summary.years)}`;
+    if (summary.current) return p.start_date ? `${t('partnershipStart')} ${partnerDate(p.start_date)} · ${t('partnershipCurrent')}${years}` : t('partnershipCurrent');
+    const range = [partnerDate(p.start_date), partnerDate(p.end_date)].filter(Boolean).join(' – ');
+    return `${range}${years}`;
+  }
+  function anniversaryText(a) {
+    return t('partnershipAnniversary').replace('{date}', new Date(2000, a.month - 1, a.day).toLocaleDateString(locale.value, { day: 'numeric', month: 'long' }));
   }
 
   function locationType(type) {
@@ -549,6 +568,33 @@
       </div>
     {/if}
 
+    {#if c.partnerships?.length}
+      <div class="section-card">
+        <div class="section-card-header">
+          <h2 class="section-card-title">{t('partnershipTitle')}</h2>
+          <button class="card-action" aria-label={addLabel('itemPartnership')} onclick={() => editSection('partnership', true)}><Plus size={16} /> {t('actionAdd')}</button>
+        </div>
+        <div class="section-card-body">
+          {#each sortPartnerships(c.partnerships) as p (p.partnership_id)}
+            {@const summary = partnershipSummary(p)}
+            <div class="detail-item">
+              <div>
+                {#if p.partner_contact_id}
+                  <a class="field-value related-contact partner-name" href={`/contacts/${p.partner_contact_id}`}>{p.partner_name}</a>
+                {:else}
+                  <span class="field-value partner-name">{p.partner_name}</span>
+                {/if}
+                <small class="field-helper">{partnerRange(p, summary)}</small>
+                {#if summary.anniversary}<small class="field-helper">{anniversaryText(summary.anniversary)}</small>{/if}
+                {#if p.notes}<small class="field-helper">{p.notes}</small>{/if}
+              </div>
+              <button class="card-action icon-only" aria-label={editLabel('itemPartnership')} onclick={() => editSection('partnership')}><Pencil size={16} /></button>
+            </div>
+          {/each}
+        </div>
+      </div>
+    {/if}
+
     {#if c.locations?.length}
       <div class="section-card">
         <div class="section-card-header">
@@ -594,7 +640,7 @@
         </button>
         {#if showAddMenu}
           <div class="add-menu" id="add-menu">
-            {#each [['phone', 'itemPhone'], ['email', 'itemEmail'], ['card', 'itemCard'], ['organization', 'itemOrganization'], ['location', 'itemLocation'], ['nationality', 'itemNationality'], ['url', 'itemUrl'], ['note', 'itemNote'], ['keyword', 'itemKeyword'], ['bank', 'itemBank'], ['relationship', 'itemRelationship']] as item}
+            {#each [['phone', 'itemPhone'], ['email', 'itemEmail'], ['card', 'itemCard'], ['organization', 'itemOrganization'], ['location', 'itemLocation'], ['nationality', 'itemNationality'], ['url', 'itemUrl'], ['note', 'itemNote'], ['keyword', 'itemKeyword'], ['bank', 'itemBank'], ['relationship', 'itemRelationship'], ['partnership', 'itemPartnership']] as item}
               <button class="add-menu-item" onclick={() => { showAddMenu = false; editSection(item[0], true); }}>
                 <Plus size={14} /> {cap(t(item[1]))}
               </button>
@@ -713,6 +759,7 @@
     padding: 10px 0;
   }
 
+  .partner-name { display: block; text-align: left; }
   .detail-item + .detail-item { border-top: 1px solid var(--border); }
 
   .location-value { display: block; text-align: left; margin-top: 3px; }

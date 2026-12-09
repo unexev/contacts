@@ -21,7 +21,7 @@
 
   let id = $derived($page.params.id);
   let selectedSection = $derived($page.url.searchParams.get('section') || $page.url.searchParams.get('add') || '');
-  let editTitle = $derived(selectedSection ? ({ personal: 'Información personal', phone: 'Teléfonos', email: 'Correos', url: 'URLs', note: 'Notas', keyword: 'Palabras clave', card: 'Documentos de identidad', bank: 'Cuentas bancarias', relationship: 'Relaciones', organization: 'Organizaciones', location: 'Ubicaciones', nationality: 'Nacionalidades' }[selectedSection] || selectedSection) : t('contactEdit'));
+  let editTitle = $derived(selectedSection ? ({ personal: 'Información personal', phone: 'Teléfonos', email: 'Correos', url: 'URLs', note: 'Notas', keyword: 'Palabras clave', card: 'Documentos de identidad', bank: 'Cuentas bancarias', relationship: 'Relaciones', partnership: 'Parejas', organization: 'Organizaciones', location: 'Ubicaciones', nationality: 'Nacionalidades' }[selectedSection] || selectedSection) : t('contactEdit'));
   let first_name = $state('');
   let middle_name = $state('');
   let surname = $state('');
@@ -46,8 +46,9 @@
   let relationships = $state([]);
   let organizations = $state([]);
   let locations = $state([]);
+  let partnerships = $state([]);
   let nationalities = $state([]);
-  let original = $state({ phones: [], emails: [], urls: [], notes: [], cards: [], bankAccounts: [], organizations: [], locations: [], keywords: [], relationships: [], nationalities: [] });
+  let original = $state({ phones: [], emails: [], urls: [], notes: [], cards: [], bankAccounts: [], organizations: [], locations: [], keywords: [], relationships: [], nationalities: [], partnerships: [] });
   let error = $state('');
   let loadFailed = $state(false);
   // The form is only shown (and Save only enabled) once the contact has loaded, so an
@@ -101,6 +102,7 @@
     org.organization_id = match ? match.organization_id : '';
   }
   function addLocation() { locations = [...locations, { location_type: 'residence', address: '', city: '', region: '', country: '', postal_code: '', latitude: null, longitude: null }]; }
+  function addPartnership() { partnerships = [...partnerships, { partner_name: '', partner_contact_id: '', start_date: '', end_date: '', notes: '' }]; }
   function addNationality() { nationalities = [...nationalities, { country_code: '', acquired_at: '', note: '' }]; }
 
   async function load() {
@@ -136,13 +138,14 @@
       relationships = normalizeList(c.relationships, ['related_contact_id', 'type_id']);
       organizations = normalizeList(c.organizations, ['organization_id', 'organization_name', 'achievement', 'date']).map(org => ({ ...org, date: dateInput(org.date) }));
       locations = normalizeList(c.locations, ['location_type', 'address', 'city', 'region', 'country', 'postal_code', 'latitude', 'longitude']);
+      partnerships = normalizeList(c.partnerships, ['partner_name', 'partner_contact_id', 'start_date', 'end_date', 'notes']);
       nationalities = normalizeList(c.nationalities, ['country_code', 'acquired_at', 'note']).map(n => ({ ...n, acquired_at: dateInput(n.acquired_at) }));
       original = {
         phones: phones.map(x => x.phone_id).filter(Boolean), emails: emails.map(x => x.email_id).filter(Boolean),
         urls: urls.map(x => x.url_id).filter(Boolean), notes: notes.map(x => x.note_id).filter(Boolean),
         cards: cards.map(x => x.card_id).filter(Boolean), bankAccounts: bankAccounts.map(x => x.bank_account_id).filter(Boolean),
         organizations: organizations.map(x => x.organization_id).filter(Boolean), keywords: [...keywords],
-        locations: locations.map(x => x.location_id).filter(Boolean), nationalities: nationalities.map(x => x.nationality_id).filter(Boolean),
+        locations: locations.map(x => x.location_id).filter(Boolean), partnerships: partnerships.map(x => x.partnership_id).filter(Boolean), nationalities: nationalities.map(x => x.nationality_id).filter(Boolean),
         relationships: relationships.map(x => ({ related_contact_id: x.related_contact_id, type_id: x.type_id }))
       };
 
@@ -157,6 +160,7 @@
       if (addSection === 'relationship') addRelationship();
       if (addSection === 'organization') addOrganization();
       if (addSection === 'location') addLocation();
+      if (addSection === 'partnership') addPartnership();
       if (addSection === 'nationality') addNationality();
       ready = true;
 
@@ -236,6 +240,7 @@
     if (shouldSave('card')) tasks.push(saveCollection(cards, original.cards, `/api/contacts/${id}/cards`, 'card_id'));
     if (shouldSave('bank')) tasks.push(saveCollection(bankAccounts, original.bankAccounts, `/api/contacts/${id}/bank-accounts`, 'bank_account_id'));
     if (shouldSave('location')) tasks.push(saveCollection(locations, original.locations, `/api/contacts/${id}/locations`, 'location_id'));
+    if (shouldSave('partnership')) tasks.push(saveCollection(partnerships, original.partnerships, `/api/contacts/${id}/partnerships`, 'partnership_id'));
     if (shouldSave('nationality')) tasks.push(saveCollection(nationalities, original.nationalities, `/api/contacts/${id}/nationalities`, 'nationality_id'));
     if (shouldSave('keyword')) tasks.push(saveKeywords());
     if (shouldSave('relationship')) tasks.push(saveRelationships());
@@ -256,6 +261,17 @@
     return Promise.all([...toDelete, ...toUpsert]);
   }
 
+  // Only the partner section is validated when it is the one being edited or the whole form is saved.
+  function checkPartnerships() {
+    if (selectedSection && selectedSection !== 'partnership') return '';
+    partnerships = partnerships.filter(p => p.partnership_id || p.partner_name?.trim() || p.start_date || p.end_date || p.notes?.trim());
+    for (const p of partnerships) {
+      if (!p.partner_name?.trim()) return t('partnershipNameRequired');
+      if (p.start_date && p.end_date && p.end_date < p.start_date) return t('partnershipDateOrder');
+    }
+    return '';
+  }
+
   async function save(e) {
     e.preventDefault();
     if (!ready) return;
@@ -266,6 +282,11 @@
     }
     if (parseChildrenCount(children_count) === undefined) {
       error = t('contactChildrenInvalid');
+      return;
+    }
+    const partnershipError = checkPartnerships();
+    if (partnershipError) {
+      error = partnershipError;
       return;
     }
     saving = true;
@@ -459,6 +480,28 @@
       {#each locations as location, i}<div class="related-item"><div class="related-grid location-grid"><select class="select" aria-label={t('locationTypeLabel')} bind:value={location.location_type}><option value="">{t('locationTypeSelect')}</option><option value="birth">{t('locationBirth')}</option><option value="residence">{t('locationResidence')}</option><option value="work">{t('locationWork')}</option><option value="other">{t('locationOther')}</option></select><input class="input" placeholder={t('locationAddress')} bind:value={location.address} /><input class="input" placeholder={t('locationCity')} bind:value={location.city} /><input class="input" placeholder={t('locationCountry')} bind:value={location.country} /><button type="button" class="icon-button danger" aria-label="Eliminar ubicación" onclick={() => removeAt(locations, i)}><Trash2 size={16} /></button></div><input class="input location-extra" placeholder={t('locationRegion')} bind:value={location.region} /><input class="input location-extra" placeholder={t('locationPostalCode')} bind:value={location.postal_code} /><div class="coordinates"><input class="input" type="number" step="any" min="-90" max="90" placeholder={t('locationLatitude')} bind:value={location.latitude} /><input class="input" type="number" step="any" min="-180" max="180" placeholder={t('locationLongitude')} bind:value={location.longitude} /></div></div>{/each}
     </RelatedSection>
     {/if}
+    {#if !selectedSection || selectedSection === 'partnership'}
+    <RelatedSection title={t('partnershipTitle')} add={addPartnership}>
+      {#each partnerships as partner, i}
+        <div class="related-item">
+          <div class="partner-grid">
+            <input class="input" placeholder={t('partnershipName')} aria-label={t('partnershipName')} bind:value={partner.partner_name} />
+            <select class="select" aria-label={t('partnershipLinked')} bind:value={partner.partner_contact_id}>
+              <option value="">{t('partnershipLinkedNone')}</option>
+              {#each availableContacts as contact}<option value={contact.id}>{contact.label}</option>{/each}
+            </select>
+            <button type="button" class="icon-button danger" aria-label={t('partnershipRemove')} onclick={() => removeAt(partnerships, i)}><Trash2 size={16} /></button>
+          </div>
+          <div class="partner-dates">
+            <label class="partner-date"><span>{t('partnershipStart')}</span><input class="input" type="date" bind:value={partner.start_date} /></label>
+            <label class="partner-date"><span>{t('partnershipEnd')}</span><input class="input" type="date" min={partner.start_date || undefined} bind:value={partner.end_date} /><small>{t('partnershipEndHint')}</small></label>
+          </div>
+          <input class="input partner-notes" placeholder={t('partnershipNotes')} aria-label={t('partnershipNotes')} bind:value={partner.notes} />
+        </div>
+      {/each}
+    </RelatedSection>
+    {/if}
+
     {#if !selectedSection || selectedSection === 'nationality'}
     <RelatedSection title={t('nationalityTitle')} add={addNationality}>
       {#each nationalities as nat, i}
@@ -495,6 +538,12 @@
      positioned and must not be clipped by the item's own overflow:hidden. */
   .related-item.org-item { overflow: visible; }
 
+  .partner-grid { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 8px; }
+  .partner-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .partner-date { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: var(--text2); min-width: 0; }
+  .partner-date small { font-size: 0.75rem; }
+  .partner-grid .select, .partner-grid .input, .partner-date .input { min-width: 0; }
+  .partner-notes { margin-top: 8px; }
   .related-row, .related-grid { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 8px; }
   .related-grid { grid-template-columns: repeat(4, 1fr) auto; }
   /* Mobile-first: cards stack in a single column until there's room for all 5 fields. */
@@ -534,6 +583,8 @@
   }
   @media (max-width: 900px) { .nationality-grid { grid-template-columns: 1fr 1fr auto; } }
   @media (max-width: 600px) {
+    .partner-grid { grid-template-columns: 1fr auto; }
+    .partner-grid .input:first-child { grid-column: 1 / -1; }
     .related-row, .related-grid { grid-template-columns: 1fr auto; }
     .related-row .input:first-child, .related-grid .input:first-child { grid-column: 1 / -1; }
     .coordinates { grid-template-columns: 1fr; }
