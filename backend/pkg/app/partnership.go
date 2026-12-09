@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -67,6 +68,30 @@ func parsePartnershipPush(c pushChange) (model.ContactPartnership, error) {
 		return p, err
 	}
 	return normalizePartnership(p), nil
+}
+
+// parseAnniversaryMonth reads the month query parameter (1-12).
+func parseAnniversaryMonth(s string) (int, error) {
+	m, err := strconv.Atoi(s)
+	if err != nil || m < 1 || m > 12 {
+		return 0, errors.New("month must be an integer from 1 to 12")
+	}
+	return m, nil
+}
+
+func (a *App) getAnniversaries(w http.ResponseWriter, r *http.Request) {
+	claims := auth.GetUser(r)
+	month, err := parseAnniversaryMonth(r.URL.Query().Get("month"))
+	if err != nil {
+		errResp(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	items, err := a.store.ListAnniversaries(claims.UserID, month)
+	if err != nil {
+		errResp(w, http.StatusInternalServerError, "failed to get anniversaries")
+		return
+	}
+	dataResp(w, http.StatusOK, items)
 }
 
 func (a *App) listPartnerships(w http.ResponseWriter, r *http.Request) {

@@ -221,3 +221,11 @@ type ContactPartnership struct {
 	EndDate          *string `json:"end_date"`
 	Notes            *string `json:"notes"`
 }
+
+// Anniversary is a current partnership whose start date falls in a month.
+type Anniversary struct {
+	ContactID   string `json:"contact_id"`
+	ContactName string `json:"contact_name"`
+	PartnerName string `json:"partner_name"`
+	StartDate   string `json:"start_date"`
+}
