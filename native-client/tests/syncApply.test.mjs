@@ -179,3 +179,42 @@ test('the creation time is stored on pull and survives later edits', async () =>
   const row = all(raw, 'SELECT first_name, created_at FROM contact WHERE contact_id = "c1"')[0];
   assert.equal(row.created_at, '2024-01-02 03:04:05');
 });
+
+test('a pull stores partnerships by server id, keeps the same person twice and leaves the outbox empty', async () => {
+  const { raw, db } = makeDb();
+  await applyPulledChanges(db, {
+    contacts: [contact(), contact({ contact_id: 'c2', first_name: 'Eva' })],
+    partnerships: [
+      { partnership_id: 'p1', contact_id: 'c1', partner_name: 'Camila', partner_contact_id: null, start_date: '2015-06-01', end_date: '2018-05-31', notes: null, updated_at: 1700000000000 },
+      { partnership_id: 'p2', contact_id: 'c1', partner_name: 'Camila', partner_contact_id: 'c2', start_date: '2020-01-01', end_date: null, notes: ' otra vez ', updated_at: 1700000000000 },
+      { partnership_id: 'p3', contact_id: 'c1', partner_name: '   ', partner_contact_id: null, start_date: null, end_date: null, notes: null },
+    ],
+  });
+  const rows = all(raw, 'SELECT remote_id, partner_name, partner_contact_id, start_date, end_date, notes FROM contact_partnership ORDER BY remote_id');
+  assert.deepEqual(rows, [
+    { remote_id: 'p1', partner_name: 'Camila', partner_contact_id: null, start_date: '2015-06-01', end_date: '2018-05-31', notes: null },
+    { remote_id: 'p2', partner_name: 'Camila', partner_contact_id: 'c2', start_date: '2020-01-01', end_date: null, notes: 'otra vez' },
+  ]);
+  assert.deepEqual(all(raw, "SELECT * FROM sync_outbox WHERE entity = 'partnership'"), []);
+});
+
+test('pulled partnerships update in place and a tombstone removes them', async () => {
+  const { raw, db } = makeDb();
+  await applyPulledChanges(db, { contacts: [contact()] });
+  const row = (over) => ({ partnership_id: 'p1', contact_id: 'c1', partner_name: 'Laura', partner_contact_id: null, start_date: '2019-03-12', end_date: null, notes: null, ...over });
+  await applyPulledChanges(db, { partnerships: [row({})] });
+  await applyPulledChanges(db, { partnerships: [row({ end_date: '2022-01-01' })] });
+  assert.deepEqual(all(raw, 'SELECT remote_id, end_date FROM contact_partnership'), [{ remote_id: 'p1', end_date: '2022-01-01' }]);
+  await applyPulledChanges(db, { partnerships: [{ ...row({}), deleted: true }] });
+  assert.deepEqual(all(raw, 'SELECT * FROM contact_partnership'), []);
+});
+
+test('deleting a contact on the server removes its partnerships', async () => {
+  const { raw, db } = makeDb();
+  await applyPulledChanges(db, {
+    contacts: [contact()],
+    partnerships: [{ partnership_id: 'p1', contact_id: 'c1', partner_name: 'Laura', partner_contact_id: null, start_date: null, end_date: null, notes: null }],
+  });
+  await applyPulledChanges(db, { contacts: [contact({ deleted: true })] });
+  assert.deepEqual(all(raw, 'SELECT * FROM contact_partnership'), []);
+});

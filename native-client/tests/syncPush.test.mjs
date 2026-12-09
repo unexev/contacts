@@ -170,3 +170,19 @@ test('deleting a synced location or nationality pushes a delete with its server 
   assert.deepEqual(batch.items.map(i => [i.entity, i.op, i.id, i.contact_id]).sort(),
     [['location', 'delete', 'l9', 'c1'], ['nationality', 'delete', 'n9', 'c1']]);
 });
+
+test('a partnership is pushed with plain nullable values, and its deletion with the server id', async () => {
+  const { raw, db } = makeDb();
+  raw.run("INSERT INTO contact (contact_id, first_name, surname) VALUES ('c1', 'A', 'B')");
+  raw.run("INSERT INTO contact_partnership (contact_id, partner_name, partner_contact_id, start_date, end_date, notes) VALUES ('c1', 'Laura', NULL, '2019-03-12', NULL, NULL)");
+  const batch = await buildPushBatch(db, 100, ids);
+  const item = batch.items.find(i => i.entity === 'partnership');
+  assert.equal(item.contact_id, 'c1');
+  assert.deepEqual(item.data, { partner_name: 'Laura', partner_contact_id: null, start_date: '2019-03-12', end_date: null, notes: null });
+  assert.equal(raw.exec('SELECT remote_id FROM contact_partnership')[0].values[0][0], item.id);
+  raw.run("UPDATE contact_partnership SET remote_id = 'p9'");
+  raw.run('DELETE FROM sync_outbox');
+  raw.run("DELETE FROM contact_partnership WHERE remote_id = 'p9'");
+  const del = await buildPushBatch(db, 100, ids);
+  assert.deepEqual(del.items.map(i => [i.entity, i.op, i.id, i.contact_id]), [['partnership', 'delete', 'p9', 'c1']]);
+});

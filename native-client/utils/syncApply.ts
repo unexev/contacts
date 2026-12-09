@@ -29,12 +29,13 @@ export interface PulledChanges {
   contact_organizations?: Row[];
   locations?: Row[];
   nationalities?: Row[];
+  partnerships?: Row[];
 }
 
 /** Child tables of a contact, emptied when the contact is deleted. */
 const CONTACT_CHILD_TABLES = [
   "contact_phone", "contact_email", "contact_note", "contact_url", "contact_keyword",
-  "national_identity_card", "contact_bank_account", "contact_organization", "contact_location", "contact_nationality",
+  "national_identity_card", "contact_bank_account", "contact_organization", "contact_location", "contact_nationality", "contact_partnership",
 ];
 
 const PULLED_BY_TABLE: Record<string, keyof PulledChanges> = {
@@ -46,6 +47,7 @@ const PULLED_BY_TABLE: Record<string, keyof PulledChanges> = {
   contact_bank_account: "bank_accounts",
   contact_location: "locations",
   contact_nationality: "nationalities",
+  contact_partnership: "partnerships",
 };
 
 async function contactExists(db: ChildDb, id: string): Promise<boolean> {

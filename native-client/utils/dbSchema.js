@@ -155,6 +155,19 @@ const createTablesSql = `
     FOREIGN KEY (contact_id) REFERENCES contact(contact_id)
   );
 
+  CREATE TABLE IF NOT EXISTS contact_partnership (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contact_id TEXT NOT NULL,
+    partner_name TEXT NOT NULL DEFAULT '',
+    partner_contact_id TEXT,
+    start_date TEXT,
+    end_date TEXT,
+    notes TEXT,
+    remote_id TEXT,
+    updated_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY (contact_id) REFERENCES contact(contact_id)
+  );
+
   -- Local changes waiting to be sent to the backend (filled by triggers, see OUTBOX_TABLES).
   CREATE TABLE IF NOT EXISTS sync_outbox (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -227,6 +240,18 @@ const migrationsSql = [
     updated_at TEXT DEFAULT (datetime('now')),
     FOREIGN KEY (contact_id) REFERENCES contact(contact_id)
   )`,
+  `CREATE TABLE IF NOT EXISTS contact_partnership (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contact_id TEXT NOT NULL,
+    partner_name TEXT NOT NULL DEFAULT '',
+    partner_contact_id TEXT,
+    start_date TEXT,
+    end_date TEXT,
+    notes TEXT,
+    remote_id TEXT,
+    updated_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY (contact_id) REFERENCES contact(contact_id)
+  )`,
   "ALTER TABLE contact ADD COLUMN updated_at TEXT DEFAULT (datetime('now'))",
   // Creation time (what "recently added" sorts by); old rows stay NULL until the next full pull fills them.
   "ALTER TABLE contact ADD COLUMN created_at TEXT",
@@ -274,6 +299,7 @@ const remoteIdIndexesSql = [
   'CREATE UNIQUE INDEX IF NOT EXISTS uq_contact_bank_remote ON contact_bank_account(contact_id, remote_id)',
   'CREATE UNIQUE INDEX IF NOT EXISTS uq_contact_location_remote ON contact_location(contact_id, remote_id)',
   'CREATE UNIQUE INDEX IF NOT EXISTS uq_contact_nationality_remote ON contact_nationality(contact_id, remote_id)',
+  'CREATE UNIQUE INDEX IF NOT EXISTS uq_contact_partnership_remote ON contact_partnership(contact_id, remote_id)',
 ];
 
 // ── Sync outbox ──────────────────────────────────────────────────────────────
@@ -291,6 +317,7 @@ const OUTBOX_TABLES = [
   { table: 'contact_bank_account', entity: 'bank_account', key: 'id', contact: 'contact_id', remote: 'remote_id', hasRemoteId: true },
   { table: 'contact_location', entity: 'location', key: 'id', contact: 'contact_id', remote: 'remote_id', hasRemoteId: true },
   { table: 'contact_nationality', entity: 'nationality', key: 'id', contact: 'contact_id', remote: 'remote_id', hasRemoteId: true },
+  { table: 'contact_partnership', entity: 'partnership', key: 'id', contact: 'contact_id', remote: 'remote_id', hasRemoteId: true },
   { table: 'contact_keyword', entity: 'keyword', key: 'keyword', contact: 'contact_id', remote: 'keyword', hasRemoteId: false },
   { table: 'contact_relationship', entity: 'relationship', key: ['related_contact_id', 'type_id'], contact: 'contact_id', remote: 'related_contact_id', hasRemoteId: false },
   { table: 'contact_organization', entity: 'contact_organization', key: 'organization_id', contact: 'contact_id', remote: 'organization_id', hasRemoteId: false },
@@ -389,7 +416,7 @@ const SYNC_TABLES = [
   'contact', 'contact_phone', 'contact_email', 'contact_note',
   'contact_url', 'contact_bank_account', 'contact_relationship',
   'contact_keyword', 'national_identity_card', 'contact_organization',
-  'contact_location', 'contact_nationality',
+  'contact_location', 'contact_nationality', 'contact_partnership',
 ];
 
 // ── Gender migration ─────────────────────────────────────────────────────────
