@@ -6,7 +6,7 @@ import { toTitleDisplay } from './textFormat';
 import type { CreateContactsActionsParams } from './contactsActionsShared';
 import type { LocationValues } from './placeRecords';
 import type { NationalityValues, PartnershipValues } from './contactsTypes';
-import { LIST_PARTNERSHIPS_SQL } from './partnershipSql';
+import { ANNIVERSARIES_SQL, LIST_PARTNERSHIPS_SQL } from './partnershipSql';
 import { sortPartnerships } from './partnerships';
 import type {
     Contact,
@@ -15,6 +15,7 @@ import type {
     ContactNationality,
     ContactOrganization,
     ContactPartnership,
+    PartnershipAnniversary,
     ContactsContextType,
     IdentityCard,
     MaritalStatus,
@@ -53,6 +54,7 @@ export function createContactsRecordActions({
     | 'addPartnership'
     | 'updatePartnership'
     | 'deletePartnership'
+    | 'getAnniversaries'
     | 'getNationalities'
     | 'addNationality'
     | 'updateNationality'
@@ -316,6 +318,12 @@ export function createContactsRecordActions({
         } catch (e) { console.error(e); return false; }
     };
 
+    const getAnniversaries = async (month: number): Promise<PartnershipAnniversary[]> => {
+        try {
+            return await db.getAllAsync<PartnershipAnniversary>(ANNIVERSARIES_SQL, String(month).padStart(2, '0'));
+        } catch (e) { console.error(e); return []; }
+    };
+
     const getNationalities = async (contactId: string): Promise<ContactNationality[]> => {
         try {
             return await db.getAllAsync<ContactNationality>('SELECT * FROM contact_nationality WHERE contact_id = ? ORDER BY id ASC', contactId);
@@ -462,6 +470,7 @@ export function createContactsRecordActions({
         addPartnership,
         updatePartnership,
         deletePartnership,
+        getAnniversaries,
         getNationalities,
         addNationality,
         updateNationality,

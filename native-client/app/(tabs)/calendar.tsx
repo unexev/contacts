@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -11,11 +11,20 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CalendarSkeleton from '../../components/CalendarSkeleton';
-import { displayName, MONTH_NAMES_EN, MONTH_NAMES_ES, parseBirthdate } from '../../utils/contactUtils';
+import { displayName, MONTH_NAMES_EN, MONTH_NAMES_ES, parseBirthdate, toDisplay } from '../../utils/contactUtils';
 import { useContacts } from '../../utils/context';
+import type { PartnershipAnniversary } from '../../utils/contactsTypes';
+import { anniversaryDay } from '../../utils/partnerships';
 import { type T, useI18n } from '../../utils/i18n';
 import { useResponsive } from '../../utils/responsive';
 import { useTheme } from '../../utils/theme';
+
+interface AnniversaryEntry {
+  contact_id: string;
+  name: string;
+  partner: string;
+  years: number;
+}
 
 interface BirthdayEntry {
   contact_id: string;
@@ -31,7 +40,7 @@ const DAY_HEADERS = (t: T['calendar']): string[] => [
 
 export default function CalendarScreen() {
   const { lang, t } = useI18n();
-  const { contacts, contactsLoading } = useContacts();
+  const { contacts, contactsLoading, getAnniversaries } = useContacts();
   const router = useRouter();
   const { width, isDesktop, isTablet, r } = useResponsive();
   const { colors } = useTheme();
@@ -64,6 +73,27 @@ export default function CalendarScreen() {
     }
     return map;
   }, [contacts]);
+
+  const [anniversaryRows, setAnniversaryRows] = useState<PartnershipAnniversary[]>([]);
+  useEffect(() => {
+    let active = true;
+    getAnniversaries(viewMonth).then(rows => { if (active) setAnniversaryRows(rows); });
+    return () => { active = false; };
+  }, [viewMonth, contacts, getAnniversaries]);
+
+  // Started this year or later: nothing to celebrate yet.
+  const anniversaryMap = useMemo(() => {
+    const map = new Map<number, AnniversaryEntry[]>();
+    for (const a of anniversaryRows) {
+      const day = anniversaryDay(a.start_date, viewYear);
+      const years = viewYear - Number(a.start_date.slice(0, 4));
+      if (day === null || years <= 0) continue;
+      if (!map.has(day)) map.set(day, []);
+      map.get(day)!.push({ contact_id: a.contact_id, name: `${toDisplay(a.first_name)} ${toDisplay(a.surname)}`.trim(), partner: a.partner_name, years });
+    }
+    return map;
+  }, [anniversaryRows, viewYear]);
+  const getAnniversaryEntries = (day: number) => anniversaryMap.get(day) ?? [];
 
   const getBirthdays = (day: number) => birthdayMap.get(`${viewMonth}-${day}`) ?? [];
   const monthlyBirthdaysTotal = useMemo(
@@ -104,13 +134,13 @@ export default function CalendarScreen() {
     viewYear === today.getFullYear();
 
   const openDay = (day: number) => {
-    const bdays = getBirthdays(day);
-    if (bdays.length === 0) return;
+    if (getBirthdays(day).length === 0 && getAnniversaryEntries(day).length === 0) return;
     setSelectedDay(day);
     setModalVisible(true);
   };
 
   const selectedBirthdays = selectedDay ? getBirthdays(selectedDay) : [];
+  const selectedAnniversaries = selectedDay ? getAnniversaryEntries(selectedDay) : [];
 
   return (
     <View style={[
@@ -145,10 +175,12 @@ export default function CalendarScreen() {
                 return <View key={ci} style={[styles.cell, { width: cellSize, height: cellSize }]} />;
               }
               const birthdays = getBirthdays(day);
-              const hasBday = birthdays.length > 0;
+              const anniversaries = getAnniversaryEntries(day);
+              const hasAnn = anniversaries.length > 0;
+              const hasBday = birthdays.length > 0 || hasAnn;
               const todayCell = isToday(day);
               return (
-                <Pressable accessibilityRole="button" accessibilityLabel={hasBday ? `${day}, ${t.calendar.hasBirthdays(birthdays.length)}` : String(day)}
+                <Pressable accessibilityRole="button" accessibilityLabel={[String(day), birthdays.length ? t.calendar.hasBirthdays(birthdays.length) : '', hasAnn ? t.calendar.hasAnniversaries(anniversaries.length) : ''].filter(Boolean).join(', ')}
                   key={ci}
                   style={[
                     styles.cell,
@@ -171,6 +203,7 @@ export default function CalendarScreen() {
                       {birthdays.slice(0, 3).map((_, i) => (
                         <View key={i} style={[styles.dot, { backgroundColor: todayCell ? colors.birthdayDotToday : colors.birthdayDot }]} />
                       ))}
+                      {hasAnn && <Ionicons name="heart" size={9} color={todayCell ? colors.birthdayDotToday : colors.birthdayDot} />}
                     </View>
                   )}
                 </Pressable>
@@ -226,6 +259,19 @@ export default function CalendarScreen() {
                   </Pressable>
                 );
               })}
+              {selectedAnniversaries.map(a => (
+                <Pressable accessibilityRole="button"
+                  key={`ann-${a.contact_id}-${a.partner}`}
+                  style={[styles.contactRow, { borderBottomColor: colors.separatorFine }]}
+                  onPress={() => { setModalVisible(false); router.push(`/contact/${a.contact_id}`); }}
+                >
+                  <Ionicons name="heart-outline" size={24} color={colors.accent} style={styles.cakeIcon} />
+                  <View style={styles.contactInfo}>
+                    <Text style={[styles.contactName, { color: colors.text }]} numberOfLines={2}>{t.calendar.anniversaryOf(a.name, a.partner, a.years)}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+                </Pressable>
+              ))}
             </ScrollView>
           </Pressable>
         </Pressable>
