@@ -86,3 +86,26 @@ test('the list query keeps the name but drops the link when the linked contact i
   raw.run("DELETE FROM contact WHERE contact_id = 'c2'");
   assert.deepEqual(list().map((r) => [r.partner_name, r.partner_contact_id]), [['Laura', null], ['Camila', null]]);
 });
+
+import { ANNIVERSARIES_SQL } from '../utils/partnershipSql.ts';
+
+test('the anniversaries query returns current partnerships that started in the month, by day', async () => {
+  const SQL = await initSqlJs();
+  const raw = new SQL.Database();
+  raw.exec('PRAGMA foreign_keys = ON');
+  raw.exec(schema.createTablesSql);
+  raw.run("INSERT INTO contact (contact_id, first_name, surname) VALUES ('c1', 'Ana', 'Test'), ('c2', 'Eva', 'Gil')");
+  raw.run(`INSERT INTO contact_partnership (contact_id, partner_name, start_date, end_date) VALUES
+    ('c1', 'Laura', '2019-03-12', NULL),
+    ('c2', 'Mario', '2021-03-02', NULL),
+    ('c1', 'Camila', '2010-03-05', '2012-01-01'),
+    ('c1', 'Otro mes', '2019-04-12', NULL),
+    ('c1', 'Sin fecha', NULL, NULL)`);
+  const stmt = raw.prepare(ANNIVERSARIES_SQL);
+  stmt.bind(['03']);
+  const rows = [];
+  while (stmt.step()) rows.push(stmt.getAsObject());
+  stmt.free();
+  assert.deepEqual(rows.map((r) => [r.first_name, r.surname, r.partner_name, r.start_date]),
+    [['Eva', 'Gil', 'Mario', '2021-03-02'], ['Ana', 'Test', 'Laura', '2019-03-12']]);
+});

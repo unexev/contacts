@@ -9,3 +9,12 @@ export const LIST_PARTNERSHIPS_SQL = `
   LEFT JOIN contact c ON c.contact_id = p.partner_contact_id
   WHERE p.contact_id = ?
   ORDER BY p.id ASC`;
+
+/** Current partnerships (no end date) that started in a month, by day (parameter: month as 'MM'). */
+export const ANNIVERSARIES_SQL = `
+  SELECT p.contact_id, c.first_name, c.surname, p.partner_name, p.start_date
+  FROM contact_partnership p
+  JOIN contact c ON c.contact_id = p.contact_id
+  WHERE (p.end_date IS NULL OR p.end_date = '')
+    AND p.start_date LIKE '____-__-__' AND substr(p.start_date, 6, 2) = ?
+  ORDER BY substr(p.start_date, 9, 2), p.id`;

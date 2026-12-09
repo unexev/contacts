@@ -131,6 +131,15 @@ export interface ContactPartnership {
     notes: string | null;
 }
 
+/** A current partnership whose start date falls in the month asked for. */
+export interface PartnershipAnniversary {
+    contact_id: string;
+    first_name: string;
+    surname: string;
+    partner_name: string;
+    start_date: string;
+}
+
 /** What the partnership form hands to add/update; dates are ISO or null. */
 export interface PartnershipValues {
     name: string;
@@ -204,6 +213,7 @@ export interface ContactsContextType {
     getPartnerships: (contactId: string) => Promise<ContactPartnership[]>;
     addPartnership: (contactId: string, value: PartnershipValues) => Promise<boolean>;
     updatePartnership: (id: number, value: PartnershipValues) => Promise<boolean>;
+    getAnniversaries: (month: number) => Promise<PartnershipAnniversary[]>;
     deletePartnership: (id: number) => Promise<boolean>;
     getNationalities: (contactId: string) => Promise<ContactNationality[]>;
     addNationality: (contactId: string, value: NationalityValues) => Promise<boolean>;

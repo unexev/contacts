@@ -506,6 +506,8 @@ const translations = {
     },
     calendar: {
       hasBirthdays: (n: number) => `Tiene cumpleaños (${n})`,
+      hasAnniversaries: (n: number) => `Aniversario${n !== 1 ? 's' : ''} (${n})`,
+      anniversaryOf: (name: string, partner: string, years: number) => `${name} y ${partner} · ${years} año${years !== 1 ? 's' : ''}`,
       turnsAge: (age: number) => `Cumple ${age} año${age !== 1 ? 's' : ''}`,
       dowSun: 'Dom',
       dowMon: 'Lun',
@@ -1261,6 +1263,8 @@ const translations = {
     },
     calendar: {
       hasBirthdays: (n: number) => `Has birthdays (${n})`,
+      hasAnniversaries: (n: number) => `Anniversar${n !== 1 ? 'ies' : 'y'} (${n})`,
+      anniversaryOf: (name: string, partner: string, years: number) => `${name} and ${partner} · ${years} year${years !== 1 ? 's' : ''}`,
       turnsAge: (age: number) => `Turns ${age} year${age !== 1 ? 's' : ''}`,
       dowSun: 'Sun',
       dowMon: 'Mon',
