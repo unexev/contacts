@@ -124,4 +124,26 @@ func TestPartnershipsAgainstPostgres(t *testing.T) {
 	if r := res["partnerships"]; r.Created != 1 {
 		t.Errorf("import result = %+v, want 1 created", r)
 	}
+
+	// anniversaries: only current partnerships that started in the month, for live contacts
+	if _, err := pool.Exec(ctx, `UPDATE contacts SET deleted = 0 WHERE user_id = $1`, user); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreatePartnership(user, "c1", model.ContactPartnership{PartnerName: "Marzo", StartDate: str("2019-03-12")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreatePartnership(user, "c2", model.ContactPartnership{PartnerName: "Marzo viejo", StartDate: str("2010-03-02"), EndDate: str("2012-01-01")}); err != nil {
+		t.Fatal(err)
+	}
+	an, err := s.ListAnniversaries(user, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Laura (created above) and Marzo are current; "Marzo viejo" ended and must not appear.
+	if len(an) != 2 || an[0].ContactName != "c1 X" || an[0].PartnerName == "Marzo viejo" || an[1].PartnerName == "Marzo viejo" {
+		t.Errorf("anniversaries in March = %+v, want only the two current ones", an)
+	}
+	if an, _ := s.ListAnniversaries(user, 4); len(an) != 0 {
+		t.Errorf("anniversaries in April = %+v, want none", an)
+	}
 }

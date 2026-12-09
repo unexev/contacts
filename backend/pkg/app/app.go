@@ -183,6 +183,7 @@ func (a *App) Handler() http.Handler {
 				r.Post("/organizations", a.createOrganization)
 
 				r.Get("/birthdays", a.getBirthdays)
+				r.Get("/anniversaries", a.getAnniversaries)
 
 				// Sync
 				r.Get("/sync", a.syncPull)

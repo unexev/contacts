@@ -37,3 +37,17 @@ func TestValidatePartnership(t *testing.T) {
 		}
 	}
 }
+
+func TestParseAnniversaryMonth(t *testing.T) {
+	for in, want := range map[string]int{"1": 1, "3": 3, "12": 12} {
+		got, err := parseAnniversaryMonth(in)
+		if err != nil || got != want {
+			t.Errorf("parseAnniversaryMonth(%q) = %d, %v; want %d", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"", "0", "13", "-1", "x", "3.5"} {
+		if _, err := parseAnniversaryMonth(in); err == nil {
+			t.Errorf("parseAnniversaryMonth(%q) should fail", in)
+		}
+	}
+}

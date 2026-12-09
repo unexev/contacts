@@ -78,3 +78,28 @@ func (s *Store) DeletePartnership(userID, contactID, partnershipID string) error
 		userID, contactID, partnershipID, time.Now().UnixMilli())
 	return err
 }
+
+// ListAnniversaries returns the current partnerships (no end date) that started
+// in the given month, for live contacts, ordered by day.
+func (s *Store) ListAnniversaries(userID string, month int) ([]model.Anniversary, error) {
+	rows, err := s.pool.Query(context.Background(),
+		`SELECT p.contact_id, TRIM(COALESCE(c.first_name, '') || ' ' || COALESCE(c.surname, '')), p.partner_name, p.start_date
+		 FROM contact_partnerships p
+		 JOIN contacts c ON c.user_id = p.user_id AND c.contact_id = p.contact_id AND COALESCE(c.deleted, 0) = 0
+		 WHERE p.user_id = $1 AND COALESCE(p.deleted, 0) = 0 AND p.end_date IS NULL
+		   AND p.start_date ~ '^\d{4}-\d{2}-\d{2}$' AND substring(p.start_date from 6 for 2)::int = $2
+		 ORDER BY substring(p.start_date from 9 for 2)::int, p.partnership_id`, userID, month)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []model.Anniversary{}
+	for rows.Next() {
+		var a model.Anniversary
+		if err := rows.Scan(&a.ContactID, &a.ContactName, &a.PartnerName, &a.StartDate); err != nil {
+			return nil, err
+		}
+		items = append(items, a)
+	}
+	return items, rows.Err()
+}
