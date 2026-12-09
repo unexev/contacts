@@ -92,6 +92,7 @@ export async function initializeDatabase(db: MinimalDB) {
       CREATE INDEX IF NOT EXISTS idx_contact_bank_contact ON contact_bank_account(contact_id);
       CREATE INDEX IF NOT EXISTS idx_contact_location_contact ON contact_location(contact_id);
       CREATE INDEX IF NOT EXISTS idx_contact_nationality_contact ON contact_nationality(contact_id);
+      CREATE INDEX IF NOT EXISTS idx_contact_partnership_contact ON contact_partnership(contact_id);
       CREATE INDEX IF NOT EXISTS idx_contact_relationship_contact ON contact_relationship(contact_id);
       CREATE INDEX IF NOT EXISTS idx_contact_relationship_related ON contact_relationship(related_contact_id);
       CREATE INDEX IF NOT EXISTS idx_organization_name ON organization(name);

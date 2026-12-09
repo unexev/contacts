@@ -51,6 +51,7 @@ const ID_TABLES: Record<string, string> = {
   bank_account: "contact_bank_account",
   location: "contact_location",
   nationality: "contact_nationality",
+  partnership: "contact_partnership",
 };
 
 export const PUSH_BATCH_LIMIT = 100;
@@ -107,6 +108,14 @@ function dataFor(entity: string, row: Row): unknown {
         postal_code: row.postal_code ?? "",
         latitude: row.latitude ?? null,
         longitude: row.longitude ?? null,
+      };
+    case "partnership":
+      return {
+        partner_name: row.partner_name ?? "",
+        partner_contact_id: row.partner_contact_id || null,
+        start_date: toIsoDate(row.start_date),
+        end_date: toIsoDate(row.end_date),
+        notes: row.notes || null,
       };
     case "nationality":
       return { country_code: row.country_code, acquired_at: ns(toIsoDate(row.acquired_at)), note: ns(row.note) };

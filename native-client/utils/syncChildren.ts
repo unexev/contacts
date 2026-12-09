@@ -80,6 +80,16 @@ export const CHILD_TABLES: ChildTable[] = [
       { column: "longitude", read: num("longitude") },
     ],
   },
+  {
+    table: "contact_partnership", column: "partner_name", idKey: "partnership_id", hasLabel: false, matchByValue: false,
+    hasContent: (row) => String(row.partner_name ?? "").trim() !== "",
+    extras: [
+      { column: "partner_contact_id", read: text("partner_contact_id") },
+      { column: "start_date", read: date("start_date") },
+      { column: "end_date", read: date("end_date") },
+      { column: "notes", read: text("notes") },
+    ],
+  },
 ];
 
 type PulledRow = Record<string, any>;

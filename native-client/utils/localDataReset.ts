@@ -13,6 +13,7 @@ export const USER_DATA_TABLES: readonly string[] = [
   'contact_bank_account',
   'contact_location',
   'contact_nationality',
+  'contact_partnership',
   'sync_outbox',
   'organization',
   'contact',
