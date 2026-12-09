@@ -444,6 +444,10 @@ func (s *Store) GetContactFull(userID, contactID string) (map[string]interface{}
 		return v, err
 	})
 	section("locations", func() (interface{}, error) { v, _, err := ns.ListLocations(userID, contactID, 10000, 0); return v, err })
+	section("partnerships", func() (interface{}, error) {
+		v, _, err := ns.ListPartnerships(userID, contactID, 10000, 0)
+		return v, err
+	})
 	section("nationalities", func() (interface{}, error) {
 		v, _, err := ns.ListNationalities(userID, contactID, 10000, 0)
 		return v, err
