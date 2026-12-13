@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../../utils/i18n';
@@ -13,6 +14,22 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
 
   const isWeb = Platform.OS === 'web';
+  const router = useRouter();
+
+  // Desktop: Ctrl/Cmd+1..3 switch tabs.
+  useEffect(() => {
+    if (!(isDesktop && isWeb) || typeof document === 'undefined') return;
+    const routes = ['/', '/calendar', '/menu'] as const;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      const target = routes[Number(e.key) - 1];
+      if (!target) return;
+      e.preventDefault();
+      router.navigate(target);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isDesktop, isWeb, router]);
 
   return (
     <Tabs
