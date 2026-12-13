@@ -114,9 +114,11 @@ interface Props {
   contactId: string;
   initialPhones: ContactPhone[];
   initialEmails: ContactEmail[];
+  /** Which half to render: each folds on its own when the contact has none. */
+  part: 'phones' | 'emails';
 }
 
-export default function ContactInfoCard({ contactId, initialPhones, initialEmails }: Props) {
+export default function ContactInfoCard({ contactId, initialPhones, initialEmails, part }: Props) {
   const s = useSharedStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -242,6 +244,7 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
 
   return (
     <>
+      {part === 'phones' && (
       <View style={s.card}>
         {/* Teléfonos */}
         <View style={s.cardHeader}>
@@ -281,7 +284,9 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
 
         {/* Separador */}
       </View>
+      )}
 
+      {part === 'emails' && (
       <View style={s.card}>
 
         {/* Correos */}
@@ -326,8 +331,10 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
           ))
         )}
       </View>
+      )}
 
       {/* Phone actions sheet */}
+      {part === 'phones' && (
       <Modal visible={!!actionsSheet} animationType="slide" transparent onRequestClose={() => setActionsSheet(null)}>
         <Pressable accessible={false} style={s.modalOverlay} onPress={() => setActionsSheet(null)}>
           <Pressable accessible={false} style={[styles.actionsContainer, { backgroundColor: colors.bg, paddingBottom: 8 + insets.bottom }]}>
@@ -368,8 +375,10 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
           </Pressable>
         </Pressable>
       </Modal>
+      )}
 
       {/* Modal teléfono */}
+      {part === 'phones' && (
       <Modal visible={phoneModal} animationType="slide" transparent onRequestClose={() => setPhoneModal(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <View style={s.modalOverlay}>
@@ -414,8 +423,10 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
         </View>
       </KeyboardAvoidingView>
       </Modal>
+      )}
 
       {/* Modal correo */}
+      {part === 'emails' && (
       <Modal visible={emailModal} animationType="slide" transparent onRequestClose={() => setEmailModal(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <View style={s.modalOverlay}>
@@ -446,6 +457,7 @@ export default function ContactInfoCard({ contactId, initialPhones, initialEmail
         </View>
       </KeyboardAvoidingView>
       </Modal>
+      )}
     </>
   );
 }
