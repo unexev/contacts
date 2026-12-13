@@ -136,6 +136,6 @@ const styles = StyleSheet.create({
   },
   lastRow: { borderBottomWidth: 0 },
   info: { flex: 1 },
-  label: { fontSize: 11, color: '#6C6C70', fontWeight: '600', textTransform: 'uppercase', marginBottom: 2 },
+  label: { fontSize: 12, color: '#6C6C70', fontWeight: '600', textTransform: 'uppercase', marginBottom: 2 },
   urlText: { fontSize: 15, color: '#0066D6' },
 });

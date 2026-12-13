@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#eee',
   },
   info: { flex: 1 },
-  label: { fontSize: 11, color: '#6C6C70', marginBottom: 2 },
+  label: { fontSize: 12, color: '#6C6C70', marginBottom: 2 },
   phoneValue: { fontSize: 17, color: '#0066D6', fontWeight: '500' },
   inactivePhone: { textDecorationLine: 'line-through', opacity: 0.7 },
   labelRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
