@@ -187,7 +187,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 8px 6px;
     border: 0;
     border-radius: 9px;

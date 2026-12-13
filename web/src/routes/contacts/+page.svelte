@@ -943,7 +943,7 @@
   .search-chip-and { color: var(--text2); font-size: 0.8125rem; font-weight: 600; }
 
   .active-chip {
-    min-height: 36px;
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
     gap: 6px;
