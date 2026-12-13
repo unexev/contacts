@@ -104,8 +104,10 @@ export default function ContactDetailScreen() {
       setRelationships(rels);
       const orgs = await getContactOrganizations(contactId);
       setOrganizations(orgs);
-      setPhones(await getContactPhones(contactId));
-      setEmails(await getContactEmails(contactId));
+      const phs = await getContactPhones(contactId);
+      setPhones(phs);
+      const ems = await getContactEmails(contactId);
+      setEmails(ems);
       const kws = await getContactKeywords(contactId);
       setKeywords(kws);
       const banks = await getBankAccounts(contactId);
@@ -116,11 +118,12 @@ export default function ContactDetailScreen() {
       setNationalities(nats);
       const parts = await getPartnerships(contactId);
       setPartnerships(parts);
-      setNotes(await getContactNotes(contactId));
+      const nts = await getContactNotes(contactId);
+      setNotes(nts);
       const urls = await getContactUrls(contactId);
       setContactUrls(urls);
       setCollapsedKeys([
-        ['documents', cards], ['relationships', rels], ['partnerships', parts], ['organizations', orgs], ['keywords', kws],
+        ['phones', phs], ['emails', ems], ['notes', nts], ['documents', cards], ['relationships', rels], ['partnerships', parts], ['organizations', orgs], ['keywords', kws],
         ['nationalities', nats], ['locations', locs], ['bank', banks], ['urls', urls],
       ].filter(([, list]) => (list as unknown[]).length === 0).map(([k]) => k as string));
       const statuses = await getMaritalStatuses();
@@ -191,6 +194,9 @@ export default function ContactDetailScreen() {
 
   // Optional cards the contact has no data for stay folded; the fold is decided once when the contact loads.
   const sections: { key: string; label: string; node: React.ReactNode }[] = [
+    { key: 'phones', label: t.contactInfo.phones, node: <ContactInfoCard part="phones" contactId={contactId} initialPhones={phones} initialEmails={emails} /> },
+    { key: 'emails', label: t.contactInfo.emails, node: <ContactInfoCard part="emails" contactId={contactId} initialPhones={phones} initialEmails={emails} /> },
+    { key: 'notes', label: t.notes.title, node: <NotesCard contactId={contactId} initialNotes={notes} /> },
     { key: 'documents', label: t.documents.title, node: <DocumentsCard contactId={contactId} initialCards={identityCards} /> },
     { key: 'relationships', label: t.relationships.title, node: <RelationshipsCard contactId={contactId} initialRelationships={relationships} onNavigate={cid => router.push(`/contact/${cid}`)} /> },
     { key: 'partnerships', label: t.partnerships.title, node: <PartnershipsCard contactId={contactId} initialPartnerships={partnerships} onNavigate={cid => router.push(`/contact/${cid}`)} /> },
@@ -275,9 +281,7 @@ export default function ContactDetailScreen() {
           ))}
         </View>
 
-        <ContactInfoCard contactId={contactId} initialPhones={phones} initialEmails={emails} />
         {sections.filter(x => !collapsedKeys.includes(x.key)).map(x => <React.Fragment key={x.key}>{x.node}</React.Fragment>)}
-        <NotesCard contactId={contactId} initialNotes={notes} />
         {collapsedSections.length > 0 && (
           <MoreDetails count={collapsedSections.length} summary={collapsedSections.map(x => x.label).join(' · ')}>
             {collapsedSections.map(x => <React.Fragment key={x.key}>{x.node}</React.Fragment>)}
