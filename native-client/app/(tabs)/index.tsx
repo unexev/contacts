@@ -1031,7 +1031,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderWidth: 1,
   },
-  searchContainerDesktop: { maxWidth: 600 },
+  searchContainerDesktop: { maxWidth: 600, width: '100%', alignSelf: 'center' },
   searchIcon: { marginRight: 8 },
   searchInput: {
     flex: 1,
@@ -1065,7 +1065,7 @@ const styles = StyleSheet.create({
 
   // Count
   contactCount: { fontSize: 12, marginHorizontal: 16, marginBottom: 4 },
-  contactCountDesktop: { marginHorizontal: 32 },
+  contactCountDesktop: { marginHorizontal: 32, fontSize: 13 },
 
   // Section headers
   sectionHeader: {

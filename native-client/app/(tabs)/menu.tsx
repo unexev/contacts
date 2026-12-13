@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   itemTitle: { fontSize: 16, fontWeight: '600', color: '#000' },
-  itemSubtitle: { fontSize: 12, color: '#6C6C70', marginTop: 2 },
+  itemSubtitle: { fontSize: 13, color: '#6C6C70', marginTop: 2 },
 });
