@@ -178,6 +178,7 @@ const translations = {
     },
     detail: {
       details: 'Detalles',
+      selectPrompt: 'Selecciona un contacto',
       moreDetails: 'Más detalles',
       firstNameLabel: 'Nombre',
       surnameLabel: 'Apellido',
@@ -826,6 +827,7 @@ const translations = {
     },
     detail: {
       details: 'Details',
+      selectPrompt: 'Select a contact',
       moreDetails: 'More details',
       firstNameLabel: 'First name',
       surnameLabel: 'Surname',
