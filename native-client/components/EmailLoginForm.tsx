@@ -70,7 +70,10 @@ export default function EmailLoginForm({ onError }: EmailLoginFormProps) {
     }
   };
 
-  const inputStyle = [styles.input, { color: colors.text, borderColor: colors.textSecondary, backgroundColor: colors.bg }];
+  const [focusedField, setFocusedField] = React.useState<string | null>(null);
+  // Same quiet field as the app's search box: raised fill, soft border, accent only while typing.
+  const fieldStyle = (field: string) => [styles.input, { color: colors.text, borderColor: focusedField === field ? colors.accentDecor : colors.border, backgroundColor: colors.surface2 }];
+  const focusProps = (field: string) => ({ onFocus: () => setFocusedField(field), onBlur: () => setFocusedField(f => (f === field ? null : f)) });
   const submitLabel = registerMode ? t.login.createAccount : t.login.signInWithEmail;
 
   if (pendingVerify) {
@@ -108,7 +111,8 @@ export default function EmailLoginForm({ onError }: EmailLoginFormProps) {
     <>
       {registerMode && (
         <TextInput
-          style={inputStyle}
+          style={fieldStyle('name')}
+          {...focusProps('name')}
           value={name}
           onChangeText={setName}
           placeholder={t.login.nameLabel}
@@ -120,7 +124,8 @@ export default function EmailLoginForm({ onError }: EmailLoginFormProps) {
         />
       )}
       <TextInput
-        style={inputStyle}
+        style={fieldStyle('email')}
+        {...focusProps('email')}
         value={email}
         onChangeText={setEmail}
         placeholder={t.login.emailPlaceholder}
@@ -134,7 +139,8 @@ export default function EmailLoginForm({ onError }: EmailLoginFormProps) {
       />
       <View style={styles.passwordWrap}>
         <TextInput
-          style={[inputStyle, styles.passwordInput]}
+          style={[fieldStyle('password'), styles.passwordInput]}
+          {...focusProps('password')}
           value={password}
           onChangeText={setPassword}
           placeholder={t.login.passwordLabel}
@@ -182,8 +188,8 @@ export default function EmailLoginForm({ onError }: EmailLoginFormProps) {
 const styles = StyleSheet.create({
   verifyTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
   verifyText: { fontSize: 15, marginBottom: 8, textAlign: 'center' },
-  input: { width: '100%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, fontSize: 16, marginBottom: 10 },
-  primaryBtn: { borderRadius: 12, paddingVertical: 14, paddingHorizontal: 24, width: '100%', alignItems: 'center', marginBottom: 6, minHeight: 44, justifyContent: 'center' },
+  input: { width: '100%', borderWidth: 1, borderRadius: 10, minHeight: 48, paddingVertical: 12, paddingHorizontal: 14, fontSize: 16, marginBottom: 10 },
+  primaryBtn: { borderRadius: 10, paddingVertical: 14, paddingHorizontal: 24, width: '100%', alignItems: 'center', marginBottom: 6, minHeight: 48, justifyContent: 'center' },
   passwordWrap: { width: '100%', justifyContent: 'center' },
   passwordInput: { paddingRight: 48 },
   eyeBtn: { position: 'absolute', right: 0, top: 0, bottom: 10, width: 48, alignItems: 'center', justifyContent: 'center' },

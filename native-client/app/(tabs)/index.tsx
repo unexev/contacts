@@ -263,13 +263,22 @@ export default function HomeScreen() {
     [searchQuery],
   );
 
-  // Web: Ctrl/Cmd+K focuses the search field
+  // Web: Ctrl/Cmd+K or F focuses the search field, Ctrl/Cmd+N opens the new-contact form,
+  // Escape closes the open detail pane. Handlers read the latest state through a ref.
+  const keyActions = useRef({ openNew: () => {}, closePane: () => {}, modalOpen: false });
   React.useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (mod && (key === 'k' || key === 'f')) {
         e.preventDefault();
         searchInputRef.current?.focus();
+      } else if (mod && key === 'n' && !keyActions.current.modalOpen) {
+        e.preventDefault();
+        keyActions.current.openNew();
+      } else if (key === 'escape' && !keyActions.current.modalOpen && document.activeElement === document.body) {
+        keyActions.current.closePane();
       }
     };
     document.addEventListener('keydown', onKey);
@@ -595,6 +604,12 @@ export default function HomeScreen() {
     } catch (error) {
       showError(t.common.error, error instanceof Error ? error.message : String(error));
     }
+  };
+
+  keyActions.current = {
+    openNew: handleOpenModal,
+    closePane: () => setSelectedId(null),
+    modalOpen: modalVisible,
   };
 
   return (
