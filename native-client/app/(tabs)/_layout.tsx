@@ -22,8 +22,10 @@ export default function TabsLayout() {
         // Screens narrower than the window (calendar on desktop) would show the navigator's default white.
         sceneStyle: { backgroundColor: colors.bg },
         headerTitleStyle: { color: colors.text, fontWeight: '700' },
+        // On desktop the content is a centred column, so a left-pinned title sat far from it.
+        headerTitleAlign: isDesktop && isWeb ? 'center' : undefined,
         tabBarPosition: isDesktop && isWeb ? 'top' : 'bottom',
-        // Bar height is fixed; letting labels follow the system font scale clips them.
+        // Labels follow the system font scale; the bar only has a minHeight so it grows with them.
         tabBarAllowFontScaling: true,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textSecondary,
