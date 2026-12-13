@@ -63,6 +63,7 @@ import {
 } from '../../utils/organizationFilter';
 import { MaritalStatus, useContacts } from '../../utils/context';
 import ContactAvatar from '../../components/ContactAvatar';
+import ContactDetailView from '../../components/contact/ContactDetailView';
 import { useAuth } from '../../utils/authContext';
 import { requestApi } from '../../utils/apiClient';
 import { loadPhotoUrlPages } from '../../utils/photoApi';
@@ -145,7 +146,11 @@ export default function HomeScreen() {
     setPhotoUrls(urls);
     try { await AsyncStorage.setItem(PHOTO_URLS_KEY, JSON.stringify(urls)); } catch {}
   }, [apiSession]);
-  const { isDesktop, isTablet, r } = useResponsive();
+  const { isDesktop: wideWindow, isTablet, r } = useResponsive();
+  // Wide desktop window: the list becomes a side pane and the detail opens next to it instead of replacing it.
+  const split = wideWindow && Platform.OS === 'web';
+  const isDesktop = wideWindow && !split;
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -583,7 +588,7 @@ export default function HomeScreen() {
         }
         setModalVisible(false);
         await fetchContacts();
-        router.push(`/contact/${newContact.contact_id}`);
+        if (split) setSelectedId(newContact.contact_id); else router.push(`/contact/${newContact.contact_id}`);
       } else {
         showError(t.common.error, t.contacts.createError);
       }
@@ -593,7 +598,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.bg }]}>
+    <View style={[styles.container, split && styles.splitRow, { backgroundColor: colors.bg }]}>
       <Stack.Screen options={{
         headerTitle: t.tabs.contacts,
         headerLargeTitle: true,
@@ -615,7 +620,7 @@ export default function HomeScreen() {
         ),
       }} />
 
-      <View style={styles.innerWrap}>
+      <View style={[styles.innerWrap, split && styles.listPane, split && { borderRightColor: colors.border }]}>
         {/* Search bar */}
         <View style={[styles.searchWrap, isDesktop && styles.searchWrapDesktop, { backgroundColor: colors.bg }]}>
           <View style={[styles.searchContainer, isDesktop && styles.searchContainerDesktop, { backgroundColor: colors.surface2, borderColor: searchFocused ? colors.accentDecor : colors.border }]}>
@@ -692,9 +697,9 @@ export default function HomeScreen() {
                   styles.contactItem,
                   isTablet && !isDesktop && styles.contactItemTablet,
                   isDesktop && styles.contactItemDesktop,
-                  { backgroundColor: pressed ? colors.surface2 : colors.surface },
+                  { backgroundColor: pressed || (split && item.contact_id === selectedId) ? colors.surface2 : colors.surface },
                 ]}
-                onPress={() => router.push(`/contact/${item.contact_id}`)}
+                onPress={() => (split ? setSelectedId(item.contact_id) : router.push(`/contact/${item.contact_id}`))}
               >
                 <ContactAvatar firstName={item.first_name} surname={item.surname} size={r(44, 46, 48)} photoUrl={photoUrls[item.contact_id]} />
                 <View style={styles.contactInfo}>
@@ -776,6 +781,25 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       </View>
+
+      {split && (
+        <View style={styles.detailPane}>
+          {selectedId ? (
+            <ContactDetailView
+              key={selectedId}
+              contactId={selectedId}
+              embedded
+              onSelect={setSelectedId}
+              onChanged={fetchContacts}
+              onDeleted={() => { setSelectedId(null); fetchContacts(); }}
+            />
+          ) : (
+            <View style={styles.detailEmpty}>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t.detail.selectPrompt}</Text>
+            </View>
+          )}
+        </View>
+      )}
 
       <AdBanner />
 
@@ -864,7 +888,7 @@ export default function HomeScreen() {
           style={{ flex: 1 }}
         >
         <View style={[styles.sheetOverlay, { backgroundColor: colors.overlay }]}>
-          <View style={[styles.sheet, { backgroundColor: colors.bg }, isDesktop ? styles.sheetDesktop : { paddingBottom: 20 + insets.bottom }]}>
+          <View style={[styles.sheet, { backgroundColor: colors.bg }, wideWindow ? styles.sheetDesktop : { paddingBottom: 20 + insets.bottom }]}>
             <View style={styles.sheetHandle} />
             <Text style={[styles.sheetTitle, { color: colors.text }]}>{t.contacts.newContact}</Text>
 
@@ -1008,6 +1032,10 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F2F2F7' },
+  splitRow: { flexDirection: 'row' },
+  listPane: { flexGrow: 0, flexShrink: 0, flexBasis: 400, width: 400, maxWidth: 400, alignSelf: 'stretch', borderRightWidth: StyleSheet.hairlineWidth },
+  detailPane: { flex: 1 },
+  detailEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
   innerWrap: {
     flex: 1,
