@@ -34,7 +34,7 @@
 
   button {
     min-width: 44px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 10px;
     border: 0;
     border-radius: 8px;

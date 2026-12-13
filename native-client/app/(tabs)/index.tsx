@@ -1224,7 +1224,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
 
-  docToggle: { flexDirection: 'row', alignItems: 'center', marginTop: 20, gap: 12 },
+  docToggle: { flexDirection: 'row', alignItems: 'center', marginTop: 20, gap: 12, minHeight: 44 },
   docToggleBox: {
     width: 22,
     height: 22,
