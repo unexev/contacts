@@ -152,7 +152,7 @@ textarea:focus-visible {
   transition: border-color 0.15s;
 }
 
-.input:focus { border-color: var(--accent); }
+.input:focus { border-color: var(--accent-text); }
 
 /* Native date pickers ignore sizing on mobile browsers (notably iOS Safari);
    reset them so they match the other inputs. */
@@ -190,7 +190,7 @@ input[type="date"].input::-webkit-date-and-time-value {
   background-position: right 12px center;
 }
 
-.select:focus { border-color: var(--accent); }
+.select:focus { border-color: var(--accent-text); }
 
 .form-group { margin-bottom: 16px; }
 

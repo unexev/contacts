@@ -48,6 +48,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   label: {
-    fontSize: 11, marginTop: 3,
+    fontSize: 12, marginTop: 3,
   },
 });

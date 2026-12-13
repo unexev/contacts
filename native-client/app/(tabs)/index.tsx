@@ -413,7 +413,7 @@ export default function HomeScreen() {
                     inputMode="numeric"
                     maxLength={3}
                     placeholder={end === 'min' ? '23' : '24'}
-                    placeholderTextColor={colors.textTertiary}
+                    placeholderTextColor={colors.placeholder}
                     accessibilityLabel={`${t.contacts.ageFilter}: ${end === 'min' ? t.contacts.ageFrom : t.contacts.ageTo}`}
                   />
                 </View>

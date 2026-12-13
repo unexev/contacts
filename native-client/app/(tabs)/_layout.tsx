@@ -24,7 +24,7 @@ export default function TabsLayout() {
         headerTitleStyle: { color: colors.text, fontWeight: '700' },
         tabBarPosition: isDesktop && isWeb ? 'top' : 'bottom',
         // Bar height is fixed; letting labels follow the system font scale clips them.
-        tabBarAllowFontScaling: false,
+        tabBarAllowFontScaling: true,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: isDesktop && isWeb ? {
@@ -40,7 +40,7 @@ export default function TabsLayout() {
         },
         tabBarLabelStyle: isDesktop && isWeb
           ? { fontSize: 13, fontWeight: '600' }
-          : { fontSize: 11, lineHeight: 14, fontWeight: '500', marginBottom: 2 },
+          : { fontSize: 12, fontWeight: '500', marginBottom: 2 },
         tabBarIconStyle: isDesktop && isWeb ? { marginBottom: 0 } : undefined,
         tabBarItemStyle: isDesktop && isWeb ? { paddingVertical: 8 } : undefined,
       }}

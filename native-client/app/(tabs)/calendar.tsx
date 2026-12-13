@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#eee',
   },
   dowCell: { alignItems: 'center' },
-  dowText: { fontSize: 11, fontWeight: '600', color: '#999', textTransform: 'uppercase' },
+  dowText: { fontSize: 12, fontWeight: '600', color: '#999', textTransform: 'uppercase' },
   grid: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 16 },
   row: { flexDirection: 'row' },
   cell: { alignItems: 'center', justifyContent: 'center', borderRadius: 8, marginVertical: 3 },
