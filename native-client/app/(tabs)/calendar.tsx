@@ -117,7 +117,7 @@ export default function CalendarScreen() {
   };
 
   // Container max widths mirror the layout wrapper below; 24 = grid horizontal padding (12 + 12).
-  const containerWidth = Math.min(width, isDesktop ? 800 : isTablet ? 680 : width);
+  const containerWidth = Math.min(width, isDesktop ? 600 : isTablet ? 680 : width);
   const cellSize = Math.floor((containerWidth - 24) / 7);
 
   const cells: (number | null)[] = [
@@ -147,7 +147,7 @@ export default function CalendarScreen() {
     <View style={[
       styles.container,
       isTablet && !isDesktop && { maxWidth: 680, alignSelf: 'center' as const, width: '100%' },
-      isDesktop && { maxWidth: 800, alignSelf: 'center' as const, width: '100%' },
+      isDesktop && { maxWidth: 600, alignSelf: 'center' as const, width: '100%' },
       { backgroundColor: colors.bg },
     ]}>
       <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
@@ -194,6 +194,7 @@ export default function CalendarScreen() {
                 >
                   <Text style={[
                     styles.dayNum,
+                    isDesktop && { fontSize: 16 },
                     { color: colors.text },
                     todayCell && { color: '#FFFFFF' },
                   ]}>
