@@ -10,9 +10,9 @@ import { ThemePref, useTheme } from '../../utils/theme';
 import { Lang, useI18n } from '../../utils/i18n';
 import { isRCAvailable, rcGetOffering, rcPurchase, rcRestore, type RCOffering } from '../../utils/purchases';
 
-const LANGUAGES: { code: Lang; transKey: 'langSpanish' | 'langEnglish'; flag: string }[] = [
-  { code: 'es', transKey: 'langSpanish', flag: '🇪🇸' },
-  { code: 'en', transKey: 'langEnglish', flag: '🇬🇧' },
+const LANGUAGES: { code: Lang; transKey: 'langSpanish' | 'langEnglish' }[] = [
+  { code: 'es', transKey: 'langSpanish' },
+  { code: 'en', transKey: 'langEnglish' },
 ];
 
 const THEME_OPTIONS: { pref: ThemePref; key: 'themeLight' | 'themeSystem' | 'themeDark' }[] = [
@@ -164,7 +164,6 @@ export default function Config() {
               style={[styles.langBtn, { backgroundColor: colors.fill, borderColor: colors.separator }, lang === l.code && [styles.langBtnActive, { borderColor: colors.accent }, { backgroundColor: colors.accentSubtle }]]}
               onPress={() => setLang(l.code)}
             >
-              <Text style={styles.langFlag}>{l.flag}</Text>
               <Text style={[styles.langLabel, { color: colors.text }, lang === l.code && [styles.langLabelActive, { color: colors.accent }]]}>{t.config[l.transKey]}</Text>
             </Pressable>
           ))}
@@ -396,7 +395,6 @@ const styles = StyleSheet.create({
     borderColor: '#0066D6',
     backgroundColor: '#E5F0FF',
   },
-  langFlag: { fontSize: 20 },
   langLabel: { fontSize: 15, color: '#333', fontWeight: '500' },
   langLabelActive: { color: '#0066D6', fontWeight: '700' },
   button: {
