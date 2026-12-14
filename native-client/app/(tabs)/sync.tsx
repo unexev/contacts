@@ -370,7 +370,7 @@ export default function SyncScreen() {
         <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>{t.config.databaseDesc}</Text>
 
         <Pressable accessibilityRole="button" accessibilityLabel={t.config.importVcfBtn}
-          style={[styles.button, styles.buttonVcf, !!loadingOp && styles.buttonDisabled]}
+          style={[styles.button, { backgroundColor: colors.accentFill }, !!loadingOp && styles.buttonDisabled]}
           onPress={handleImportVcf}
           disabled={!!loadingOp}
         >
@@ -380,7 +380,7 @@ export default function SyncScreen() {
         </Pressable>
 
         <Pressable accessibilityRole="button" accessibilityLabel={t.config.exportBtn}
-          style={[styles.button, styles.buttonExport, { backgroundColor: colors.accentFill }, !!loadingOp && styles.buttonDisabled]}
+          style={[styles.button, { backgroundColor: colors.accentFill }, !!loadingOp && styles.buttonDisabled]}
           onPress={handleExport}
           disabled={!!loadingOp}
         >
@@ -390,7 +390,7 @@ export default function SyncScreen() {
         </Pressable>
 
         <Pressable accessibilityRole="button" accessibilityLabel={t.config.importBtn}
-          style={[styles.button, styles.buttonImport, { backgroundColor: colors.successSolid }, !!loadingOp && styles.buttonDisabled]}
+          style={[styles.button, { backgroundColor: colors.successSolid }, !!loadingOp && styles.buttonDisabled]}
           onPress={handleImport}
           disabled={!!loadingOp}
         >
@@ -446,7 +446,7 @@ export default function SyncScreen() {
           <Text style={[styles.cardTitle, { color: colors.textSecondary }]}>{t.drive.title}</Text>
           <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>{t.drive.desc}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t.drive.upload}
-            style={[styles.button, styles.buttonDrive, !!loadingOp && styles.buttonDisabled]}
+            style={[styles.button, { backgroundColor: colors.accentFill }, !!loadingOp && styles.buttonDisabled]}
             onPress={handleDriveUpload}
             disabled={!!loadingOp}
           >
@@ -460,7 +460,7 @@ export default function SyncScreen() {
             </View>
           )}
           <Pressable accessibilityRole="button" accessibilityLabel={t.drive.restore}
-            style={[styles.button, styles.buttonDriveRestore, (!!loadingOp || hasBackup === false) && styles.buttonDisabled]}
+            style={[styles.button, { backgroundColor: colors.successSolid }, (!!loadingOp || hasBackup === false) && styles.buttonDisabled]}
             onPress={handleDriveRestore}
             disabled={!!loadingOp || hasBackup === false}
           >
@@ -494,13 +494,8 @@ const styles = StyleSheet.create({
   button: {
     paddingVertical: 14, borderRadius: 10, alignItems: 'center', marginBottom: 10,
   },
-  buttonVcf: { backgroundColor: '#5856D6' },
-  buttonExport: { backgroundColor: '#0066D6' },
-  buttonImport: { backgroundColor: '#1F7A36' },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { fontSize: 16, fontWeight: '600', color: '#fff' },
-  buttonDrive: { backgroundColor: '#1a73e8' },
-  buttonDriveRestore: { backgroundColor: '#34A853' },
   statusBox: { marginTop: 8, padding: 12, backgroundColor: '#E8F5E9', borderRadius: 8 },
   statusBoxError: { backgroundColor: '#FFEBEE' },
   statusText: { fontSize: 14, color: '#333' },
