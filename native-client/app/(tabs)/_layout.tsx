@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { PixelRatio, Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../../utils/i18n';
 import { useResponsive } from '../../utils/responsive';
@@ -9,11 +9,12 @@ import { useTheme } from '../../utils/theme';
 
 export default function TabsLayout() {
   const { t } = useI18n();
-  const { isDesktop } = useResponsive();
+  const { isDesktop, isMobile } = useResponsive();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   const isWeb = Platform.OS === 'web';
+  const rail = !(isDesktop && isWeb) && !isMobile; // tablets: navigation rail instead of a stretched bottom bar
   const router = useRouter();
 
   // Desktop: Ctrl/Cmd+1..3 switch tabs.
@@ -41,7 +42,7 @@ export default function TabsLayout() {
         headerTitleStyle: { color: colors.text, fontWeight: '700' },
         // On desktop the content is a centred column, so a left-pinned title sat far from it.
         headerTitleAlign: isDesktop && isWeb ? 'center' : undefined,
-        tabBarPosition: isDesktop && isWeb ? 'top' : 'bottom',
+        tabBarPosition: isDesktop && isWeb ? 'top' : rail ? 'left' : 'bottom',
         // Labels follow the system font scale; the bar only has a minHeight so it grows with them.
         tabBarAllowFontScaling: true,
         tabBarActiveTintColor: colors.accent,
@@ -51,9 +52,15 @@ export default function TabsLayout() {
           backgroundColor: colors.surface,
           borderBottomColor: colors.border,
           paddingTop: insets.top,
+        } : rail ? {
+          backgroundColor: colors.surface,
+          borderRightColor: colors.border,
+          borderRightWidth: StyleSheet.hairlineWidth,
         } : {
           ...styles.tabBarBottom,
-          minHeight: 56,
+          // Fixed height ignores the font scale, so the label ran into the gesture bar at large sizes.
+          height: Math.round(56 * Math.max(1, PixelRatio.getFontScale())) + insets.bottom,
+          paddingBottom: insets.bottom,
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
         },
