@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -1260,7 +1261,7 @@ func (s *Store) ListOrganizationsByUser(userID string) ([]model.Organization, er
 func (s *Store) CreateOrganizationForUser(userID, name string) (model.Organization, error) {
 	o := model.Organization{
 		OrganizationID: genID("org"),
-		Name:           name,
+		Name:           strings.ToUpper(name),
 		UserID:         userID,
 	}
 	err := s.pool.QueryRow(context.Background(),
