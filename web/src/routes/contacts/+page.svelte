@@ -17,6 +17,9 @@
 
   let debounceTimer = $state(null);
   let showFilters = $state(false);
+  // Wide screens dock the filters as a permanent sidebar.
+  let wide = $state(false);
+  let filtersShown = $derived(showFilters || wide);
   let showSort = $state(false);
 
   // Restore the last applied sort and filters (search is intentionally not saved).
@@ -55,10 +58,15 @@
   ];
 
   onMount(() => {
-    if (!A.token) { goto('/login'); return; }
+    const mq = window.matchMedia('(min-width: 1400px)');
+    const sync = () => { wide = mq.matches; };
+    sync();
+    mq.addEventListener('change', sync);
+    if (!A.token) { goto('/login'); mq.removeEventListener('change', sync); return; }
     loadContacts();
     loadMaritalStatuses();
     loadOrganizations();
+    return () => mq.removeEventListener('change', sync);
   });
 
   let organizations = $state([]);
@@ -455,7 +463,7 @@
       <button class="icon-btn" onclick={() => fetchContacts()} title={t('contactsRefresh')} aria-label={t('contactsRefresh')} aria-busy={syncing} disabled={syncing}>
         <RefreshCw class={syncing ? 'spin-icon' : ''} size={18} />
       </button>
-      <button class="icon-btn" class:active={showFilters} onclick={() => { showFilters = !showFilters; showSort = false; }} title={t('contactsFilter')} aria-label={t('contactsFilter')}>
+      <button class="icon-btn" class:active={showFilters} class:hide-wide={wide} onclick={() => { showFilters = !showFilters; showSort = false; }} title={t('contactsFilter')} aria-label={t('contactsFilter')}>
         <Filter size={18} />
         {#if activeFilters > 0}
           <span class="filter-badge">{activeFilters}</span>
@@ -467,13 +475,13 @@
     </div>
   </div>
 
-  {#if showFilters || showSort}
+  {#if (showFilters && !wide) || showSort}
     <button class="panel-backdrop" aria-label={t('filtersClose')} tabindex="-1" onclick={closePanels}></button>
   {/if}
 
   <div class="panel-anchor">
-  {#if showFilters}
-    <div class="filter-panel" role="dialog" aria-label={t('filtersTitle')}>
+  {#if filtersShown}
+    <div class="filter-panel" class:docked={wide} role="dialog" aria-label={t('filtersTitle')}>
       <div class="filter-header">
         <span class="filter-title">{t('filtersTitle')} <span class="filter-count" aria-live="polite">· {resultsLabel}</span></span>
         <button class="filter-clear" onclick={clearFilters} disabled={activeFilters === 0}>{t('filtersClear')}</button>
@@ -563,7 +571,7 @@
   {/if}
   </div>
 
-  {#if !showFilters && activeChips.length > 0}
+  {#if !filtersShown && activeChips.length > 0}
     <ul class="active-filters" aria-label={t('filtersTitle')}>
       {#each activeChips as chip (chip.name)}
         <li>
@@ -753,6 +761,29 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 16px;
+  }
+
+  /* Wide screens: the filters are a permanent sidebar left of the 720px column; sort opens on the right. */
+  .hide-wide { display: none; }
+
+  @media (min-width: 1400px) {
+    .sort-panel {
+      position: fixed;
+      top: 132px;
+      left: calc(50% + 372px);
+      right: auto;
+      width: min(380px, calc(50vw - 396px));
+    }
+
+    .filter-panel.docked {
+      position: fixed;
+      top: 76px;
+      right: calc(50% + 372px);
+      left: auto;
+      width: min(340px, calc(50vw - 396px));
+      max-height: calc(100vh - 96px);
+      box-shadow: none;
+    }
   }
 
   @media (max-width: 600px) {
