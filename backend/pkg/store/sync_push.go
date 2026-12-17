@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"contacts/pkg/model"
@@ -263,6 +264,7 @@ func (s *Store) UpsertNationality(userID, contactID string, n model.ContactNatio
 
 // UpsertOrganization
 func (s *Store) UpsertOrganization(userID, orgID, name string) error {
+	name = strings.ToUpper(name)
 	updatedAt := time.Now().UnixMilli()
 	_, err := s.pool.Exec(context.Background(),
 		`INSERT INTO organizations (organization_id, user_id, name, updated_at, deleted)
