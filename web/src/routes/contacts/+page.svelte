@@ -159,7 +159,7 @@
       setCached(key, list, startedAt);
     } catch (err) {
       if (myId !== fetchId) return;
-      if (err.message === 'unauthorized') { goto('/login'); return; }
+      if (err.message === 'Invalid credentials') { goto('/login'); return; }
       loadError = true;
     } finally {
       if (myId === fetchId) {
