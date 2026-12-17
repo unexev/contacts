@@ -62,6 +62,8 @@
   });
 
   let organizations = $state([]);
+  let orgQuery = $state('');
+  const fold = (text) => String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
   async function loadOrganizations() {
     try {
@@ -104,7 +106,7 @@
     if (filterRelationship) params.push(`relationship_status=${encodeURIComponent(filterRelationship)}`);
     if (filterChildren === 'yes') params.push('has_children=true');
     if (filterChildren === 'no') params.push('has_children=false');
-    if (filterOrganizationId) params.push(`organization_id=${encodeURIComponent(filterOrganizationId)}`);
+    if (filterOrganization === 'specific' && filterOrganizationId) params.push(`organization_id=${encodeURIComponent(filterOrganizationId)}`);
     return params.join('&');
   }
 
@@ -281,8 +283,7 @@
         { name: 'filterPhone', label: 'filterPhone', value: filterPhone, options: TRI },
         { name: 'filterIDCard', label: 'filterIdCard', value: filterIDCard, options: TRI },
         { name: 'filterBirthday', label: 'filterBirthday', value: filterBirthday, options: TRI },
-        { name: 'filterOrganization', label: 'filterOrganization', value: filterOrganization, options: TRI },
-        { name: 'filterOrganizationId', label: 'filterOrganizationName', value: filterOrganizationId, options: [['', 'filterAll'], ...organizations.map(o => [o.organization_id, o.name])] }
+        { name: 'filterOrganization', label: 'filterOrganization', value: filterOrganization, options: [...TRI, ['specific', organizations.find(o => o.organization_id === filterOrganizationId)?.name ?? 'filterSpecific']] }
       ]
     }
   ]);
@@ -325,7 +326,10 @@
     if (name === 'filterGender') filterGender = value;
     else if (name === 'filterBirthday') filterBirthday = value;
     else if (name === 'filterIDCard') filterIDCard = value;
-    else if (name === 'filterOrganization') filterOrganization = value;
+    else if (name === 'filterOrganization') {
+      filterOrganization = value;
+      if (value !== 'specific') filterOrganizationId = '';
+    }
     else if (name === 'filterMaritalStatus') filterMaritalStatus = value;
     else if (name === 'filterPhone') filterPhone = value;
     else if (name === 'filterRelationship') filterRelationship = value;
@@ -392,7 +396,6 @@
     (filterPhone ? 1 : 0) +
     (filterRelationship ? 1 : 0) +
     (filterChildren ? 1 : 0) +
-    (filterOrganizationId ? 1 : 0) +
     (ageFilterActive(filterAge) ? 1 : 0)
   );
 
@@ -509,6 +512,16 @@
                         {#if group.value === value}<Check size={18} class="filter-check" aria-hidden="true" />{/if}
                       </label>
                     {/each}
+                    {#if group.name === 'filterOrganization' && filterOrganization === 'specific'}
+                      <input class="filter-search" type="search" placeholder={t('filterOrganizationSearch')} aria-label={t('filterOrganizationName')} bind:value={orgQuery} />
+                      {#each organizations.filter(o => o.organization_id === filterOrganizationId || fold(o.name).includes(fold(orgQuery))) as o (o.organization_id)}
+                        <label class="filter-option" class:selected={filterOrganizationId === o.organization_id}>
+                          <input type="radio" name="filterOrganizationId" value={o.organization_id} checked={filterOrganizationId === o.organization_id} onchange={() => setFilter('filterOrganizationId', o.organization_id)} />
+                          <span>{o.name}</span>
+                          {#if filterOrganizationId === o.organization_id}<Check size={18} class="filter-check" aria-hidden="true" />{/if}
+                        </label>
+                      {/each}
+                    {/if}
                     {#if group.name === 'filterAge' && group.value !== ''}
                       {@const bounds = parseAgeFilter(filterAge)}
                       <div class="age-range">
@@ -883,6 +896,7 @@
   .age-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 8px 12px 8px 24px; }
   .age-range-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: var(--text2); }
   .age-range-field input { min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 1rem; }
+  .filter-search { min-height: 44px; margin: 4px 0; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 1rem; }
   .age-range-hint { grid-column: 1 / -1; margin: 0; font-size: 0.75rem; color: var(--text2); }
   .filter-option:hover { background: color-mix(in srgb, var(--accent) 8%, var(--surface2)); }
 
