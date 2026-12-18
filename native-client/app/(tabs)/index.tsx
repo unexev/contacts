@@ -146,10 +146,15 @@ export default function HomeScreen() {
     setPhotoUrls(urls);
     try { await AsyncStorage.setItem(PHOTO_URLS_KEY, JSON.stringify(urls)); } catch {}
   }, [apiSession]);
-  const { isDesktop: wideWindow, isTablet, r } = useResponsive();
-  // Wide desktop window: the list becomes a side pane and the detail opens next to it instead of replacing it.
-  const split = wideWindow && Platform.OS === 'web';
+  const { isDesktop: wideWindow, isTablet: tabletWidth, isWide: split, isCompact, width, r } = useResponsive();
+  // When split, the list is a side pane and the detail opens next to it instead of replacing it.
   const isDesktop = wideWindow && !split;
+  const isTablet = tabletWidth && !split;
+  // Web and desktop with room: the filters live in a permanent left sidebar instead of a modal.
+  const dockFilters = Platform.OS === 'web' && split && width >= 1100;
+  // Sidebar and list grow with the window so big screens keep the same proportions.
+  const sidebarWidth = Math.min(420, Math.max(340, Math.round(width * 0.2)));
+  const listWidth = Math.min(520, Math.max(400, Math.round(width * 0.26)));
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -532,6 +537,18 @@ export default function HomeScreen() {
   }, [t, lang, colors, ageRange, ageRangeOpen, maritalStatuses, maritalStatusFilter, relationshipFilter, childrenFilter, genderFilter, genderFilterOptions,
       phoneFilter, cedulaFilter, birthdateFilter, organizationFilter, organizations]);
 
+  // Docked sidebar only: sorting as one more row, so it is not counted as an active filter.
+  const sortSection: FilterSection = {
+    title: t.contactList.sortBy,
+    groups: [{
+      key: 'sort',
+      label: t.contactList.sortBy,
+      selectedKey: sortKey,
+      options: SORT_OPTIONS.map(o => ({ key: o.key, label: (t.contactList as any)[o.transKey] })),
+      onSelect: key => setSortKey(key as typeof sortKey),
+    }],
+  };
+
   const activeFilterGroups = React.useMemo(
     () => filterSections.flatMap(section => section.groups).filter(g => g.selectedKey !== FILTER_OFF),
     [filterSections],
@@ -617,7 +634,6 @@ export default function HomeScreen() {
       <Stack.Screen options={{
         headerTitle: t.tabs.contacts,
         headerLargeTitle: true,
-        headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.text,
         headerShadowVisible: false,
         headerRight: () => (
@@ -625,19 +641,36 @@ export default function HomeScreen() {
             <Pressable accessibilityRole="button" onPress={handleRefresh} onLongPress={() => showToast(t.common.refresh)} hitSlop={12} accessibilityLabel={t.common.refresh}>
               <Ionicons name="refresh" size={20} color={colors.accent} />
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={openFilters} onLongPress={() => showToast(t.contactList.filters)} hitSlop={12} accessibilityLabel={t.contactList.filters}>
-              <Ionicons name="filter" size={20} color={colors.accent} />
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setSortModalVisible(true)} onLongPress={() => showToast(t.contactList.sortBy)} hitSlop={12} accessibilityLabel={t.contactList.sortBy}>
-              <Ionicons name="swap-vertical" size={20} color={colors.accent} />
-            </Pressable>
+            {!dockFilters && (
+              <Pressable accessibilityRole="button" onPress={openFilters} onLongPress={() => showToast(t.contactList.filters)} hitSlop={12} accessibilityLabel={t.contactList.filters}>
+                <Ionicons name="filter" size={20} color={colors.accent} />
+              </Pressable>
+            )}
+            {!dockFilters && (
+              <Pressable accessibilityRole="button" onPress={() => setSortModalVisible(true)} onLongPress={() => showToast(t.contactList.sortBy)} hitSlop={12} accessibilityLabel={t.contactList.sortBy}>
+                <Ionicons name="swap-vertical" size={20} color={colors.accent} />
+              </Pressable>
+            )}
           </View>
         ),
       }} />
 
-      <View style={[styles.innerWrap, split && styles.listPane, split && { borderRightColor: colors.border }]}>
+      {dockFilters && (
+        <View style={[styles.filterSidebar, { width: sidebarWidth, backgroundColor: colors.bg, borderRightColor: colors.border }]}>
+          <FilterPanel
+            title={t.contactList.filters}
+            resultsLabel={`${filteredContacts.length} ${filteredContacts.length === 1 ? t.contactList.contact : t.contactList.contacts}`}
+            clearLabel={t.contactList.filtersClear}
+            canClear={activeFilterGroups.length > 0}
+            onClear={clearAllFilters}
+            sections={[sortSection, ...filterSections]}
+          />
+        </View>
+      )}
+
+      <View style={[split ? styles.listPane : styles.innerWrap, split && { borderRightColor: colors.border }, split && width < 1024 && { width: isCompact ? 300 : 340 }, split && width >= 1100 && { width: listWidth }]}>
         {/* Search bar */}
-        <View style={[styles.searchWrap, isDesktop && styles.searchWrapDesktop, { backgroundColor: colors.bg }]}>
+        <View style={[styles.searchWrap, isDesktop && styles.searchWrapDesktop, isCompact && styles.searchWrapCompact, { backgroundColor: colors.bg }]}>
           <View style={[styles.searchContainer, isDesktop && styles.searchContainerDesktop, { backgroundColor: colors.surface2, borderColor: searchFocused ? colors.accentDecor : colors.border }]}>
             <Ionicons name="search" size={16} color={colors.placeholder} style={styles.searchIcon} />
             <TextInput
@@ -712,13 +745,14 @@ export default function HomeScreen() {
                   styles.contactItem,
                   isTablet && !isDesktop && styles.contactItemTablet,
                   isDesktop && styles.contactItemDesktop,
+                  isCompact && styles.contactItemCompact,
                   { backgroundColor: pressed || (split && item.contact_id === selectedId) ? colors.surface2 : colors.surface },
                 ]}
                 onPress={() => (split ? setSelectedId(item.contact_id) : router.push(`/contact/${item.contact_id}`))}
               >
-                <ContactAvatar firstName={item.first_name} surname={item.surname} size={r(44, 46, 48)} photoUrl={photoUrls[item.contact_id]} />
+                <ContactAvatar firstName={item.first_name} surname={item.surname} size={isCompact ? 36 : r(44, 46, 48)} photoUrl={photoUrls[item.contact_id]} />
                 <View style={styles.contactInfo}>
-                  <Text style={[styles.contactName, isDesktop && styles.contactNameDesktop, { color: colors.text }]} numberOfLines={1}>
+                  <Text style={[styles.contactName, isDesktop && styles.contactNameDesktop, isCompact && styles.contactNameCompact, { color: colors.text }]} numberOfLines={1}>
                     {`${item.first_name ?? ''} ${item.middle_name ?? ''} ${item.surname ?? ''}`.replace(/\s+/g, ' ').trim()}
                   </Text>
                   {!!item.deceased && (
@@ -791,7 +825,7 @@ export default function HomeScreen() {
           />
           )}
 
-          <Pressable accessibilityRole="button" style={[styles.fab, isDesktop && styles.fabDesktop, { backgroundColor: colors.accentDecor, shadowColor: colors.accentDecor }]} onPress={handleOpenModal} accessibilityLabel={t.contacts.newContact}>
+          <Pressable accessibilityRole="button" style={[styles.fab, isDesktop && styles.fabDesktop, isCompact && styles.fabCompact, { backgroundColor: colors.accentDecor, shadowColor: colors.accentDecor }]} onPress={handleOpenModal} accessibilityLabel={t.contacts.newContact}>
             <Ionicons name="add" size={24} color="#FFFFFF" />
           </Pressable>
         </View>
@@ -1048,7 +1082,8 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F2F2F7' },
   splitRow: { flexDirection: 'row' },
-  listPane: { flexGrow: 0, flexShrink: 0, flexBasis: 400, width: 400, maxWidth: 400, alignSelf: 'stretch', borderRightWidth: StyleSheet.hairlineWidth },
+  listPane: { width: 400, flexShrink: 0, alignSelf: 'stretch', borderRightWidth: StyleSheet.hairlineWidth },
+  filterSidebar: { width: 340, flexShrink: 0, alignSelf: 'stretch', borderRightWidth: StyleSheet.hairlineWidth },
   detailPane: { flex: 1 },
   detailEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
@@ -1066,6 +1101,10 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   searchWrapDesktop: { paddingHorizontal: 32 },
+  searchWrapCompact: { paddingHorizontal: 12, paddingTop: 0, paddingBottom: 4 },
+  contactItemCompact: { paddingVertical: 6, paddingLeft: 12, paddingRight: 12 },
+  contactNameCompact: { fontSize: 15 },
+  fabCompact: { width: 48, height: 48, borderRadius: 24 },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',

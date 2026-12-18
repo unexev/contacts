@@ -9,12 +9,14 @@ import { useTheme } from '../../utils/theme';
 
 export default function TabsLayout() {
   const { t } = useI18n();
-  const { isDesktop, isMobile } = useResponsive();
+  const { isDesktop, isMobile, isWide, isCompact, width, height } = useResponsive();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   const isWeb = Platform.OS === 'web';
-  const rail = !(isDesktop && isWeb) && !isMobile; // tablets: navigation rail instead of a stretched bottom bar
+  // Big desktop windows get the navigation as a left sidebar; upright tablets get a rail instead of a stretched bottom bar.
+  const sideNav = isWide && width >= 1100;
+  const rail = sideNav || (!isWide && !isMobile);
   const router = useRouter();
 
   // Desktop: Ctrl/Cmd+1..3 switch tabs.
@@ -36,23 +38,29 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.bg },
+        headerStyle: { backgroundColor: colors.bg, ...(isCompact && { height: 44 }) },
         // Screens narrower than the window (calendar on desktop) would show the navigator's default white.
         sceneStyle: { backgroundColor: colors.bg },
-        headerTitleStyle: { color: colors.text, fontWeight: '700' },
+        headerTitleStyle: { color: colors.text, fontWeight: '700', ...(isCompact && { fontSize: 16 }) },
         // On desktop the content is a centred column, so a left-pinned title sat far from it.
-        headerTitleAlign: isDesktop && isWeb ? 'center' : undefined,
-        tabBarPosition: isDesktop && isWeb ? 'top' : rail ? 'left' : 'bottom',
+        headerTitleAlign: isWide ? 'center' : undefined,
+        // With the tabs on top they already clear the status bar; the header must not add it again.
+        ...(isWide && { headerStatusBarHeight: 0 }),
+        tabBarPosition: sideNav ? 'left' : isWide ? 'top' : rail ? 'left' : 'bottom',
+        // Material rail: icon over label, pill behind the active icon.
+        ...(sideNav && { tabBarVariant: 'material' as const, tabBarLabelPosition: 'below-icon' as const }),
         // Labels follow the system font scale; the bar only has a minHeight so it grows with them.
         tabBarAllowFontScaling: true,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: isDesktop && isWeb ? {
+        tabBarStyle: isWide && !sideNav ? {
           ...styles.tabBarTop,
           backgroundColor: colors.surface,
           borderBottomColor: colors.border,
           paddingTop: insets.top,
+          ...(isCompact && { height: 40 + insets.top }),
         } : rail ? {
+          ...(sideNav && { width: 96, paddingStart: 6, paddingEnd: 6, paddingTop: Math.max(16, height / 2 - 120) }), // items centred vertically
           backgroundColor: colors.surface,
           borderRightColor: colors.border,
           borderRightWidth: StyleSheet.hairlineWidth,
@@ -64,11 +72,14 @@ export default function TabsLayout() {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
         },
-        tabBarLabelStyle: isDesktop && isWeb
+        tabBarLabelStyle: sideNav
+          ? { fontSize: 12, fontWeight: '500' }
+          : isWide
           ? { fontSize: 13, fontWeight: '600' }
           : { fontSize: 12, fontWeight: '500', marginBottom: 2 },
-        tabBarIconStyle: isDesktop && isWeb ? { marginBottom: 0 } : undefined,
-        tabBarItemStyle: isDesktop && isWeb ? { paddingVertical: 8 } : undefined,
+        tabBarIconStyle: isWide ? { marginBottom: 0 } : undefined,
+        tabBarItemStyle: isWide ? { paddingVertical: isCompact ? 0 : 8 } : undefined,
+        ...(isCompact && { tabBarIconStyle: { marginBottom: 0, transform: [{ scale: 0.85 }] } }),
       }}
     >
       <Tabs.Screen name="index" options={{
