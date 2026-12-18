@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { usePathname, useRouter } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../utils/i18n';
 import { useResponsive } from '../utils/responsive';
@@ -12,13 +12,13 @@ export default function BottomTabBar() {
   const { t } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { isDesktop } = useResponsive();
+  const { isWide } = useResponsive();
 
   const isCalendar = pathname.startsWith('/calendar');
   const isMenu = pathname.startsWith('/menu');
   const isContacts = !isCalendar && !isMenu && (pathname === '/' || pathname === '/index' || pathname.startsWith('/(tabs)'));
 
-  if (isDesktop && Platform.OS === 'web') return null;
+  if (isWide) return null; // the tabs are on top there
 
   return (
     <View style={[styles.container, { paddingBottom: insets.bottom, backgroundColor: colors.surface, borderTopColor: colors.border }]}>

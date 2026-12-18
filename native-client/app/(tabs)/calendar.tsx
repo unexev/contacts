@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Modal,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   View,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CalendarSkeleton from '../../components/CalendarSkeleton';
@@ -42,7 +43,9 @@ export default function CalendarScreen() {
   const { lang, t } = useI18n();
   const { contacts, contactsLoading, getAnniversaries } = useContacts();
   const router = useRouter();
-  const { width, isDesktop, isTablet, r } = useResponsive();
+  const { width, height, isDesktop: wideWindow, isTablet: tabletWidth, isWide, r } = useResponsive();
+  const isDesktop = wideWindow || isWide;
+  const isTablet = tabletWidth && !isWide;
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -118,7 +121,10 @@ export default function CalendarScreen() {
 
   // Container max widths mirror the layout wrapper below; 24 = grid horizontal padding (12 + 12).
   const containerWidth = Math.min(width, isDesktop ? 600 : isTablet ? 680 : width);
-  const cellSize = Math.floor((containerWidth - 24) / 7);
+  const fitWidth = Math.floor((containerWidth - 24) / 7);
+  // A phone held sideways is short: shrink the cells so the whole month fits, but keep them tappable.
+  const short = isWide && Platform.OS !== 'web';
+  const cellSize = short ? Math.min(fitWidth, Math.max(44, Math.floor((height - 200) / 6))) : fitWidth;
 
   const cells: (number | null)[] = [
     ...Array(firstDow).fill(null),
@@ -147,10 +153,12 @@ export default function CalendarScreen() {
     <View style={[
       styles.container,
       isTablet && !isDesktop && { maxWidth: 680, alignSelf: 'center' as const, width: '100%' },
-      isDesktop && { maxWidth: 600, alignSelf: 'center' as const, width: '100%' },
+      isDesktop && { maxWidth: short ? cellSize * 7 + 24 : 600, alignSelf: 'center' as const, width: '100%' },
       { backgroundColor: colors.bg },
     ]}>
-      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+      {/* sideways the tab already says Calendar; the navigator title would cost a week of dates */}
+      <Stack.Screen options={{ headerShown: !short }} />
+      <View style={[styles.header, short && { paddingVertical: 0 }, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={t.common.prevMonth} onPress={prevMonth} style={styles.navBtn} hitSlop={10}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>

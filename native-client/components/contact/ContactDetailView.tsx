@@ -43,7 +43,7 @@ export default function ContactDetailView({ contactId, embedded = false, onSelec
   const router = useRouter();
   const openContact = (cid: string) => (onSelect ? onSelect(cid) : router.push(`/contact/${cid}`));
   const { t, lang } = useI18n();
-  const { isDesktop, isTablet, r } = useResponsive();
+  const { isDesktop, isTablet, isCompact, r } = useResponsive();
   const { colors } = useTheme();
   const shared = useSharedStyles();
   const { apiSession } = useAuth();
@@ -234,13 +234,13 @@ export default function ContactDetailView({ contactId, embedded = false, onSelec
         headerShadowVisible: false,
       }} />}
       {embedded && (
-        <View style={styles.embeddedHeader}>
-          <Text numberOfLines={1} style={[styles.embeddedTitle, { color: colors.text }]}>{`${contact.first_name ?? ''} ${contact.surname ?? ''}`.trim()}</Text>
+        <View style={[styles.embeddedHeader, isCompact && styles.embeddedHeaderCompact]}>
+          <Text numberOfLines={1} style={[styles.embeddedTitle, isCompact && styles.embeddedTitleCompact, { color: colors.text }]}>{`${contact.first_name ?? ''} ${contact.surname ?? ''}`.trim()}</Text>
           <PhotoHeaderButton photo={photo} />
         </View>
       )}
 
-      <ScrollView contentContainerStyle={[styles.content, isTablet && !isDesktop && styles.contentTablet, isDesktop && styles.contentDesktop]}>
+      <ScrollView contentContainerStyle={[styles.content, isTablet && !isDesktop && styles.contentTablet, isDesktop && styles.contentDesktop, isCompact && styles.contentCompact]}>
 
         {/* Encabezado */}
         <View style={styles.headerContainer}>
@@ -332,9 +332,12 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   embeddedHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 32, paddingTop: 20 },
   embeddedTitle: { fontSize: 20, fontWeight: '700', flexShrink: 1 },
+  embeddedHeaderCompact: { paddingHorizontal: 16, paddingTop: 4 },
+  embeddedTitleCompact: { fontSize: 17 },
   content: { padding: 20, paddingBottom: 40, maxWidth: 900, width: '100%', alignSelf: 'center' },
   contentTablet: { paddingHorizontal: 24, paddingVertical: 24 },
   contentDesktop: { paddingHorizontal: 32, paddingVertical: 28 },
+  contentCompact: { paddingHorizontal: 16, paddingVertical: 8 },
 
   headerContainer: { alignItems: 'center', marginBottom: 24 },
   deceasedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
