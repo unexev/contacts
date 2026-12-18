@@ -58,7 +58,7 @@
   ];
 
   onMount(() => {
-    const mq = window.matchMedia('(min-width: 1400px)');
+    const mq = window.matchMedia('(min-width: 1100px)');
     const sync = () => { wide = mq.matches; };
     sync();
     mq.addEventListener('change', sync);
@@ -469,7 +469,7 @@
           <span class="filter-badge">{activeFilters}</span>
         {/if}
       </button>
-      <button class="icon-btn" class:active={showSort} onclick={() => { showSort = !showSort; showFilters = false; }} title={t('contactsSort')} aria-label={t('contactsSort')}>
+      <button class="icon-btn" class:active={showSort} class:hide-wide={wide} onclick={() => { showSort = !showSort; showFilters = false; }} title={t('contactsSort')} aria-label={t('contactsSort')}>
         <ArrowUpDown size={18} />
       </button>
     </div>
@@ -486,6 +486,22 @@
         <span class="filter-title">{t('filtersTitle')} <span class="filter-count" aria-live="polite">· {resultsLabel}</span></span>
         <button class="filter-clear" onclick={clearFilters} disabled={activeFilters === 0}>{t('filtersClear')}</button>
       </div>
+
+      {#if wide}
+        <section class="filter-section">
+          <h3 class="filter-section-title">{t('sortTitle')}</h3>
+          <div class="filter-list">
+            {#each sortOptions as opt}
+              <button class="sort-option" class:active={sortBy === opt.value} onclick={() => selectSort(opt.value)}>
+                <span>{t(opt.key)}</span>
+                {#if sortBy === opt.value}
+                  <Check size={18} class="sort-check" />
+                {/if}
+              </button>
+            {/each}
+          </div>
+        </section>
+      {/if}
 
       {#each filterSections as section (section.label)}
         <section class="filter-section">
@@ -763,25 +779,20 @@
     padding: 16px;
   }
 
-  /* Wide screens: the filters are a permanent sidebar left of the 720px column; sort opens on the right. */
+  /* Wide screens: the filters are a permanent sidebar left of the list (full height under the top bar; the layout shifts the list to make room). */
   .hide-wide { display: none; }
 
-  @media (min-width: 1400px) {
-    .sort-panel {
-      position: fixed;
-      top: 132px;
-      left: calc(50% + 372px);
-      right: auto;
-      width: min(380px, calc(50vw - 396px));
-    }
-
+  @media (min-width: 1100px) {
     .filter-panel.docked {
       position: fixed;
-      top: 76px;
-      right: calc(50% + 372px);
-      left: auto;
-      width: min(340px, calc(50vw - 396px));
-      max-height: calc(100vh - 96px);
+      top: 56px;
+      bottom: 0;
+      left: 0;
+      right: auto;
+      width: 340px;
+      max-height: none;
+      border-width: 0 1px 0 0;
+      border-radius: 0;
       box-shadow: none;
     }
   }

@@ -108,7 +108,7 @@
   <div class="toast" role="status">{toast.message}</div>
 {/if}
 
-<main class:has-nav={showNav} class:full={currentPath === '/' || currentPath === '/offline'}>
+<main class:has-nav={showNav} class:full={currentPath === '/' || currentPath === '/offline'} class:contacts-wide={currentPath === '/contacts'}>
   {@render children()}
 </main>
 
@@ -272,6 +272,15 @@
     main.has-nav {
       padding-top: 76px;
       padding-bottom: 20px;
+    }
+  }
+
+  /* Contact list on wide screens: starts after the 340px filter sidebar (see contacts page), centred in the rest. */
+  @media (min-width: 1100px) {
+    main.contacts-wide {
+      max-width: 960px;
+      margin-left: calc(340px + max(0px, (100vw - 340px - 960px) / 2));
+      margin-right: 0;
     }
   }
 
