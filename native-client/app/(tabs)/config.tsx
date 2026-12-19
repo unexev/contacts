@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useAuth } from '../../utils/authContext';
+import { GOOGLE_SIGN_IN_ENABLED, useAuth } from '../../utils/authContext';
 import { requestApi } from '../../utils/apiClient';
 import { mapDeleteFailure } from '../../utils/authApi';
 import { useResponsive } from '../../utils/responsive';
@@ -171,7 +171,7 @@ export default function Config() {
       </View>
 
       {/* Cuenta — invitado */}
-      {!user && (
+      {!user && GOOGLE_SIGN_IN_ENABLED && (
         <View style={[styles.card, { marginBottom: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, shadowOpacity: 0, elevation: 0 }]}>
           <Text style={[styles.cardTitle, { color: colors.textSecondary }]}>
             {t.config.account}

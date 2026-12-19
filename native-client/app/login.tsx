@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import EmailLoginForm from '../components/EmailLoginForm';
-import { useAuth } from '../utils/authContext';
+import { GOOGLE_SIGN_IN_ENABLED, useAuth } from '../utils/authContext';
 import { isTauri } from '../utils/db';
 import { useTheme } from '../utils/theme';
 import { useI18n } from '../utils/i18n';
@@ -16,7 +16,7 @@ export default function LoginScreen() {
   const { colors } = useTheme();
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const showGoogle = !isTauri();
+  const showGoogle = GOOGLE_SIGN_IN_ENABLED && !isTauri();
 
   useEffect(() => {
     if (!loading && isAuthenticated) router.replace('/');
