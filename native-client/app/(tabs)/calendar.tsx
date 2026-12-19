@@ -253,9 +253,9 @@ export default function CalendarScreen() {
                   </Text>
                   {hasBday && (
                     <View style={styles.dotsRow}>
-                      {birthdays.slice(0, 3).map((_, i) => (
-                        <View key={i} style={[styles.dot, { backgroundColor: todayCell ? colors.birthdayDotToday : colors.birthdayDot }]} />
-                      ))}
+                      {birthdays.length > 0 && (
+                        <Text style={[styles.countText, isDesktop && { fontSize: 12 }, { color: todayCell ? colors.birthdayDotToday : colors.birthdayDot }]}>{birthdays.length}</Text>
+                      )}
                       {hasAnn && <Ionicons name="heart" size={9} color={todayCell ? colors.birthdayDotToday : colors.birthdayDot} />}
                     </View>
                   )}
@@ -366,8 +366,8 @@ const styles = StyleSheet.create({
   dayNum: { fontSize: 14, fontWeight: '600', color: '#333' },
   dayNumToday: { color: '#fff' },
   dayNumEmpty: { color: '#ccc', fontWeight: '400' },
-  dotsRow: { flexDirection: 'row', gap: 2, marginTop: 2 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#0066CC' },
+  dotsRow: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 2 },
+  countText: { fontSize: 11, fontWeight: '700', lineHeight: 13 },
   dotToday: { backgroundColor: '#fff' },
   legend: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
