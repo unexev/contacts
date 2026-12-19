@@ -61,6 +61,8 @@ const AuthContext = createContext<AuthState>({
   refreshDriveToken: async () => null,
 });
 
+// shortcut: Google sign-in is hidden everywhere until it works; flip to true to bring it back.
+export const GOOGLE_SIGN_IN_ENABLED = false;
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isGuest, setIsGuest] = useState(false);

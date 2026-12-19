@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import EmailLoginForm from '../components/EmailLoginForm';
 import { auth } from '../utils/firebase';
-import { useAuth } from '../utils/authContext';
+import { GOOGLE_SIGN_IN_ENABLED, useAuth } from '../utils/authContext';
 import { useTheme } from '../utils/theme';
 import { useI18n } from '../utils/i18n';
 
@@ -93,20 +93,24 @@ export default function LoginScreen() {
         <Text style={[styles.title, { color: colors.text }]}>{t.login.title}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t.login.subtitle}</Text>
         <EmailLoginForm onError={setError} />
-        <Text style={[styles.googleHint, { color: colors.textSecondary }]}>{t.login.orDivider}</Text>
-        <Pressable
-          style={[styles.secondaryBtn, { backgroundColor: colors.fill, borderColor: colors.separator }, busy && styles.btnDisabled]}
-          onPress={handleSignIn}
-          disabled={busy}
-          accessibilityRole="button"
-          accessibilityLabel={t.login.continueWithGoogle}
-          accessibilityState={{ disabled: busy, busy }}
-        >
-          {busy
-            ? <ActivityIndicator color={colors.text} />
-            : <Text style={[styles.secondaryBtnText, { color: colors.text }]}>{t.login.continueWithGoogle}</Text>}
-        </Pressable>
-        <Text style={[styles.googleHint, { color: colors.textSecondary }]}>{t.login.enableBackup}</Text>
+        {GOOGLE_SIGN_IN_ENABLED && (
+          <>
+            <Text style={[styles.googleHint, { color: colors.textSecondary }]}>{t.login.orDivider}</Text>
+            <Pressable
+              style={[styles.secondaryBtn, { backgroundColor: colors.fill, borderColor: colors.separator }, busy && styles.btnDisabled]}
+              onPress={handleSignIn}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel={t.login.continueWithGoogle}
+              accessibilityState={{ disabled: busy, busy }}
+            >
+              {busy
+                ? <ActivityIndicator color={colors.text} />
+                : <Text style={[styles.secondaryBtnText, { color: colors.text }]}>{t.login.continueWithGoogle}</Text>}
+            </Pressable>
+            <Text style={[styles.googleHint, { color: colors.textSecondary }]}>{t.login.enableBackup}</Text>
+          </>
+        )}
         <Pressable style={styles.guestBtn} onPress={handleGuest}>
           <Text style={[styles.guestBtnText, { color: colors.accent }]}>{t.login.continueAsGuest}</Text>
         </Pressable>
