@@ -506,6 +506,7 @@ const translations = {
       config: 'Idioma, cuenta y licencia',
     },
     calendar: {
+      selectDay: 'Elige un día con cumpleaños',
       hasBirthdays: (n: number) => `Tiene cumpleaños (${n})`,
       hasAnniversaries: (n: number) => `Aniversario${n !== 1 ? 's' : ''} (${n})`,
       anniversaryOf: (name: string, partner: string, years: number) => `${name} y ${partner} · ${years} año${years !== 1 ? 's' : ''}`,
@@ -1264,6 +1265,7 @@ const translations = {
       config: 'Language, account and license',
     },
     calendar: {
+      selectDay: 'Pick a day with birthdays',
       hasBirthdays: (n: number) => `Has birthdays (${n})`,
       hasAnniversaries: (n: number) => `Anniversar${n !== 1 ? 'ies' : 'y'} (${n})`,
       anniversaryOf: (name: string, partner: string, years: number) => `${name} and ${partner} · ${years} year${years !== 1 ? 's' : ''}`,
