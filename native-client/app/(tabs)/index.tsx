@@ -553,7 +553,32 @@ export default function HomeScreen() {
     () => filterSections.flatMap(section => section.groups).filter(g => g.selectedKey !== FILTER_OFF),
     [filterSections],
   );
-  const activeFilterChips = activeFilterGroups.map(g => ({ key: g.key, text: `${g.label}: ${selectedLabel(g)}` }));
+  // Organization picked from the search box: a chip inside it, same state as the specific-organization filter.
+  const orgChip = organizationFilter.mode === 'specific' && organizationFilter.organizationId
+    ? organizations.find(o => o.organization_id === organizationFilter.organizationId)?.name ?? '…' : '';
+  const [orgActive, setOrgActive] = useState(-1);
+  const orgSuggestions = React.useMemo(() => {
+    const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const q = fold(searchQuery);
+    if (orgChip || q.length < 2) return [];
+    return organizations.filter(o => fold(o.name).includes(q)).slice(0, 5);
+  }, [searchQuery, orgChip, organizations]);
+  React.useEffect(() => setOrgActive(-1), [searchQuery]);
+  const pickOrganization = (organizationId: string) => {
+    setSearchQuery('');
+    setOrganizationFilter({ mode: 'specific', organizationId });
+    searchInputRef.current?.focus();
+  };
+  const onSearchKey = (key: string) => {
+    if (key === 'Escape') setSearchQuery('');
+    else if (key === 'Backspace' && orgChip && !searchQuery) setOrganizationFilter({ mode: 'all' });
+    else if ((key === 'ArrowDown' || key === 'ArrowUp') && orgSuggestions.length > 0) {
+      const n = orgSuggestions.length;
+      setOrgActive(i => (key === 'ArrowDown' ? (i + 1) % n : (i - 1 + n) % n));
+    }
+  };
+
+  const activeFilterChips = activeFilterGroups.filter(g => !(g.key === 'organization' && orgChip)).map(g => ({ key: g.key, text: `${g.label}: ${selectedLabel(g)}` }));
   const removeFilter = (key: string) => {
     filterSections.flatMap(section => section.groups).find(g => g.key === key)?.onSelect(FILTER_OFF);
   };
@@ -673,12 +698,21 @@ export default function HomeScreen() {
         <View style={[styles.searchWrap, isDesktop && styles.searchWrapDesktop, isCompact && styles.searchWrapCompact, { backgroundColor: colors.bg }]}>
           <View style={[styles.searchContainer, isDesktop && styles.searchContainerDesktop, { backgroundColor: colors.surface2, borderColor: searchFocused ? colors.accentDecor : colors.border }]}>
             <Ionicons name="search" size={16} color={colors.placeholder} style={styles.searchIcon} />
+            {!!orgChip && (
+              <View style={[styles.orgChip, { backgroundColor: colors.accentSubtle }]}>
+                <Text style={[styles.orgChipText, { color: colors.accent }]} numberOfLines={1}>{orgChip}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${t.contactList.filterRemove}: ${t.contacts.orgFilter} ${orgChip}`} onPress={() => setOrganizationFilter({ mode: 'all' })} hitSlop={8} style={styles.orgChipRemove}>
+                  <Ionicons name="close" size={14} color={colors.accent} />
+                </Pressable>
+              </View>
+            )}
             <TextInput
               ref={searchInputRef}
               style={[styles.searchInput, { color: colors.text }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
-              onKeyPress={(e) => { if (e.nativeEvent.key === 'Escape') setSearchQuery(''); }}
+              onKeyPress={(e) => onSearchKey(e.nativeEvent.key)}
+              onSubmitEditing={() => { if (orgActive >= 0 && orgSuggestions[orgActive]) pickOrganization(orgSuggestions[orgActive].organization_id); }}
               autoCorrect={false}
               spellCheck={false}
               accessibilityRole="search"
@@ -698,6 +732,23 @@ export default function HomeScreen() {
             )}
           </View>
         </View>
+
+        {orgSuggestions.length > 0 && (
+          <View accessibilityRole="list" style={[styles.orgSuggestions, isDesktop && styles.searchContainerDesktop, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {orgSuggestions.map((o, i) => (
+              <Pressable
+                key={o.organization_id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: i === orgActive }}
+                onPress={() => pickOrganization(o.organization_id)}
+                style={({ pressed, hovered }: any) => [styles.orgSuggestion, (pressed || hovered || i === orgActive) && { backgroundColor: colors.surface2 }]}
+              >
+                <Text style={[styles.orgSuggestionLabel, { color: colors.textSecondary }]}>{t.contacts.orgFilter}</Text>
+                <Text style={[styles.orgSuggestionName, { color: colors.text }]} numberOfLines={1}>{o.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         {showChips && chips.length > 0 && (
           <View style={[styles.activeFilterRow, isDesktop && styles.activeFilterRowDesktop]}>
@@ -1121,6 +1172,13 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     paddingHorizontal: 0,
   },
+  orgChip: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, paddingLeft: 10, marginRight: 8, maxWidth: '50%' },
+  orgChipText: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  orgChipRemove: { padding: 6 },
+  orgSuggestions: { marginHorizontal: 16, marginBottom: 8, borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
+  orgSuggestion: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16 },
+  orgSuggestionLabel: { fontSize: 12 },
+  orgSuggestionName: { fontSize: 15, flexShrink: 1 },
   clearBtn: {
     marginLeft: 6,
     marginRight: -6,
