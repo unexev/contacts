@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CalendarSkeleton from '../../components/CalendarSkeleton';
+import ContactDetailView from '../../components/contact/ContactDetailView';
 import { displayName, MONTH_NAMES_EN, MONTH_NAMES_ES, parseBirthdate, toDisplay } from '../../utils/contactUtils';
 import { useContacts } from '../../utils/context';
 import type { PartnershipAnniversary } from '../../utils/contactsTypes';
@@ -41,7 +42,7 @@ const DAY_HEADERS = (t: T['calendar']): string[] => [
 
 export default function CalendarScreen() {
   const { lang, t } = useI18n();
-  const { contacts, contactsLoading, getAnniversaries } = useContacts();
+  const { contacts, contactsLoading, getAnniversaries, fetchContacts } = useContacts();
   const router = useRouter();
   const { width, height, isDesktop: wideWindow, isTablet: tabletWidth, isWide, r } = useResponsive();
   const isDesktop = wideWindow || isWide;
@@ -54,6 +55,9 @@ export default function CalendarScreen() {
   const [viewMonth, setViewMonth] = useState(today.getMonth() + 1);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
+  // Web/desktop with room: the day's people sit beside the calendar, and a pick swaps them for the contact card.
+  const sidePanel = Platform.OS === 'web' && isWide && width >= 1100;
+  const [sideContactId, setSideContactId] = useState<string | null>(null);
 
   const MONTH_NAMES = lang === 'es' ? MONTH_NAMES_ES : MONTH_NAMES_EN;
   const monthLabel = (m: number) => MONTH_NAMES[m - 1].charAt(0).toUpperCase() + MONTH_NAMES[m - 1].slice(1);
@@ -143,18 +147,57 @@ export default function CalendarScreen() {
   const openDay = (day: number) => {
     if (getBirthdays(day).length === 0 && getAnniversaryEntries(day).length === 0) return;
     setSelectedDay(day);
-    setModalVisible(true);
+    setSideContactId(null);
+    if (!sidePanel) setModalVisible(true);
   };
 
   const selectedBirthdays = selectedDay ? getBirthdays(selectedDay) : [];
   const selectedAnniversaries = selectedDay ? getAnniversaryEntries(selectedDay) : [];
 
-  return (
+  const dayRows = (onPick: (contactId: string) => void) => (
+    <>
+    {selectedBirthdays.map(e => {
+      const age = viewYear - e.birthYear;
+      return (
+        <Pressable accessibilityRole="button"
+          key={e.contact_id}
+          style={[styles.contactRow, { borderBottomColor: colors.separatorFine }]}
+          onPress={() => onPick(e.contact_id)}
+        >
+          <Ionicons name="gift-outline" size={24} color={colors.accent} style={styles.cakeIcon} />
+          <View style={styles.contactInfo}>
+            <Text style={[styles.contactName, { color: colors.text }]} numberOfLines={1}>{displayName(e)}</Text>
+            <Text style={[styles.contactAge, { color: colors.textSecondary }]}>
+              {t.calendar.turnsAge(age)}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+        </Pressable>
+      );
+    })}
+    {selectedAnniversaries.map(a => (
+      <Pressable accessibilityRole="button"
+        key={`ann-${a.contact_id}-${a.partner}`}
+        style={[styles.contactRow, { borderBottomColor: colors.separatorFine }]}
+        onPress={() => onPick(a.contact_id)}
+      >
+        <Ionicons name="heart-outline" size={24} color={colors.accent} style={styles.cakeIcon} />
+        <View style={styles.contactInfo}>
+          <Text style={[styles.contactName, { color: colors.text }]} numberOfLines={2}>{t.calendar.anniversaryOf(a.name, a.partner, a.years)}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+      </Pressable>
+    ))}
+    </>
+  );
+
+  const calendar = (
     <View style={[
       styles.container,
       isTablet && !isDesktop && { maxWidth: 680, alignSelf: 'center' as const, width: '100%' },
       isDesktop && { maxWidth: short ? cellSize * 7 + 24 : 600, alignSelf: 'center' as const, width: '100%' },
       { backgroundColor: colors.bg },
+      sidePanel && { alignSelf: 'stretch' as const },
     ]}>
       {/* sideways the tab already says Calendar; the navigator title would cost a week of dates */}
       <Stack.Screen options={{ headerShown: !short }} />
@@ -250,48 +293,58 @@ export default function CalendarScreen() {
               </Pressable>
             </View>
             <ScrollView>
-              {selectedBirthdays.map(e => {
-                const age = viewYear - e.birthYear;
-                return (
-                  <Pressable accessibilityRole="button"
-                    key={e.contact_id}
-                    style={[styles.contactRow, { borderBottomColor: colors.separatorFine }]}
-                    onPress={() => { setModalVisible(false); router.push(`/contact/${e.contact_id}`); }}
-                  >
-                    <Ionicons name="gift-outline" size={24} color={colors.accent} style={styles.cakeIcon} />
-                    <View style={styles.contactInfo}>
-                      <Text style={[styles.contactName, { color: colors.text }]} numberOfLines={1}>{displayName(e)}</Text>
-                      <Text style={[styles.contactAge, { color: colors.textSecondary }]}>
-                        {t.calendar.turnsAge(age)}
-                      </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
-                  </Pressable>
-                );
-              })}
-              {selectedAnniversaries.map(a => (
-                <Pressable accessibilityRole="button"
-                  key={`ann-${a.contact_id}-${a.partner}`}
-                  style={[styles.contactRow, { borderBottomColor: colors.separatorFine }]}
-                  onPress={() => { setModalVisible(false); router.push(`/contact/${a.contact_id}`); }}
-                >
-                  <Ionicons name="heart-outline" size={24} color={colors.accent} style={styles.cakeIcon} />
-                  <View style={styles.contactInfo}>
-                    <Text style={[styles.contactName, { color: colors.text }]} numberOfLines={2}>{t.calendar.anniversaryOf(a.name, a.partner, a.years)}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
-                </Pressable>
-              ))}
+              {dayRows(id => { setModalVisible(false); router.push(`/contact/${id}`); })}
             </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
     </View>
   );
+
+  if (!sidePanel) return calendar;
+
+  return (
+    <View style={[styles.splitRow, { backgroundColor: colors.bg }]}>
+      {calendar}
+      <View style={[styles.sidePane, { borderLeftColor: colors.border }]}>
+        {sideContactId ? (
+          <>
+            <Pressable accessibilityRole="button" accessibilityLabel={t.common.back} onPress={() => setSideContactId(null)} style={styles.sideBack} hitSlop={8}>
+              <Ionicons name="chevron-back" size={20} color={colors.accent} />
+              <Text style={[styles.sideBackText, { color: colors.accent }]}>{selectedDay} {monthLabel(viewMonth)}</Text>
+            </Pressable>
+            <ContactDetailView
+              key={sideContactId}
+              contactId={sideContactId}
+              embedded
+              onSelect={setSideContactId}
+              onChanged={fetchContacts}
+              onDeleted={() => { setSideContactId(null); fetchContacts(); }}
+            />
+          </>
+        ) : selectedDay && (selectedBirthdays.length > 0 || selectedAnniversaries.length > 0) ? (
+          <>
+            <Text style={[styles.sideTitle, { color: colors.text }]} accessibilityRole="header">{selectedDay} {monthLabel(viewMonth)}</Text>
+            <ScrollView>{dayRows(setSideContactId)}</ScrollView>
+          </>
+        ) : (
+          <View style={styles.sideEmpty}>
+            <Text style={{ color: colors.textSecondary }}>{t.calendar.selectDay}</Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f6f6f6' },
+  splitRow: { flex: 1, flexDirection: 'row' },
+  sidePane: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth },
+  sideTitle: { fontSize: 20, fontWeight: '700', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
+  sideBack: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 16 },
+  sideBackText: { fontSize: 15, fontWeight: '600' },
+  sideEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
