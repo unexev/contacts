@@ -156,7 +156,7 @@ export function createContactsRecordActions({
             if (!org) return false;
             await db.runAsync(
                 'INSERT INTO contact_organization (contact_id, organization_id, achievement, date) VALUES (?, ?, ?, ?)',
-                contactId, org.organization_id, toUpper(achievement), toIsoDate(date)
+                contactId, org.organization_id, toUpper(achievement) ?? '', toIsoDate(date)
             );
             return true;
         } catch (e) {
@@ -178,7 +178,7 @@ export function createContactsRecordActions({
             if (!org) return false;
             await db.runAsync(
                 'UPDATE contact_organization SET organization_id = ?, achievement = ?, date = ? WHERE id = ?',
-                org.organization_id, toUpper(achievement), toIsoDate(date), id
+                org.organization_id, toUpper(achievement) ?? '', toIsoDate(date), id
             );
             return true;
         } catch (e) { console.error(e); return false; }
