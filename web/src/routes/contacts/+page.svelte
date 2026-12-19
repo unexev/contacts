@@ -250,11 +250,48 @@
 
   function onSearchInput(val) {
     search.value = val;
+    orgActive = -1;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(loadContacts, 300);
   }
 
   let searchInput = $state(null);
+
+  // Organization picked from the search box: shown as a chip inside it, same state as the filter.
+  let orgChip = $derived(filterOrganization === 'specific' && filterOrganizationId
+    ? (organizations.find(o => o.organization_id === filterOrganizationId)?.name ?? '…') : '');
+  let chipWidth = $state(0);
+  let searchFocused = $state(false);
+  let orgActive = $state(-1);
+  let orgSuggestions = $derived.by(() => {
+    const q = fold(search.value);
+    if (orgChip || q.length < 2) return [];
+    return organizations.filter(o => fold(o.name).includes(q)).slice(0, 5);
+  });
+  let showOrgSuggestions = $derived(searchFocused && orgSuggestions.length > 0);
+
+  function pickOrganization(o) {
+    clearTimeout(debounceTimer);
+    search.value = '';
+    orgActive = -1;
+    filterOrganization = 'specific';
+    setFilter('filterOrganizationId', o.organization_id);
+    searchInput?.focus();
+  }
+
+  function onSearchKeydown(e) {
+    if (e.key === 'Escape' && search.value) { e.stopPropagation(); clearSearch(); return; }
+    if (e.key === 'Backspace' && orgChip && !search.value) { setFilter('filterOrganization', ''); return; }
+    if (!showOrgSuggestions) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const n = orgSuggestions.length;
+      orgActive = e.key === 'ArrowDown' ? (orgActive + 1) % n : (orgActive - 1 + n) % n;
+    } else if (e.key === 'Enter' && orgActive >= 0) {
+      e.preventDefault();
+      pickOrganization(orgSuggestions[orgActive]);
+    }
+  }
 
   function clearSearch() {
     clearTimeout(debounceTimer);
@@ -305,6 +342,8 @@
   let activeChips = $derived(
     filterSections.flatMap(section => section.groups)
       .filter(group => group.value !== '' && group.value !== 'range')
+      // The specific organization already shows as a chip in the search box.
+      .filter(group => !(group.name === 'filterOrganization' && orgChip))
       .map(group => ({ name: group.name, text: `${t(group.label)}: ${t(currentLabel(group))}` }))
   );
 
@@ -427,8 +466,24 @@
 
   <div class="search-bar" bind:clientHeight={searchHeight}>
     <Search class="search-icon" size={18} />
+    {#if orgChip}
+      <span class="org-chip" bind:clientWidth={chipWidth}>
+        <span class="org-chip-text">{orgChip}</span>
+        <button class="org-chip-remove" onclick={() => setFilter('filterOrganization', '')} aria-label="{t('filterRemove')}: {t('filterOrganization')} {orgChip}">
+          <X size={14} aria-hidden="true" />
+        </button>
+      </span>
+    {/if}
     <input
       class="input"
+      style:padding-left={orgChip ? `${chipWidth + 48}px` : null}
+      role="combobox"
+      aria-expanded={showOrgSuggestions}
+      aria-controls="org-suggestions"
+      aria-autocomplete="list"
+      aria-activedescendant={showOrgSuggestions && orgActive >= 0 ? `org-sug-${orgActive}` : undefined}
+      onfocus={() => (searchFocused = true)}
+      onblur={() => (searchFocused = false)}
       type="search"
       bind:this={searchInput}
       placeholder={t('contactsSearch')}
@@ -438,8 +493,19 @@
       spellcheck="false"
       value={search.value}
       oninput={(e) => onSearchInput(e.target.value)}
-      onkeydown={(e) => { if (e.key === 'Escape' && search.value) { e.stopPropagation(); clearSearch(); } }}
+      onkeydown={onSearchKeydown}
     />
+    {#if showOrgSuggestions}
+      <ul id="org-suggestions" class="org-suggestions" role="listbox" aria-label={t('filterOrganization')}>
+        {#each orgSuggestions as o, i (o.organization_id)}
+          <!-- mousedown keeps focus in the input; keyboard picks via the input's arrows/Enter -->
+          <li id="org-sug-{i}" role="option" aria-selected={i === orgActive} class:active={i === orgActive}
+            onmousedown={(e) => { e.preventDefault(); pickOrganization(o); }}>
+            <span class="org-sug-label">{t('filterOrganization')}</span> {o.name}
+          </li>
+        {/each}
+      </ul>
+    {/if}
     <span id="search-hint" class="sr-only">{t('contactsSearchHint')}</span>
     {#if search.value}
       <button class="search-clear" onclick={clearSearch} title={t('contactsSearchClear')} aria-label={t('contactsSearchClear')}>
@@ -1187,6 +1253,69 @@
     color: var(--text2);
     opacity: 0.7;
   }
+
+  .org-chip {
+    position: absolute;
+    left: 40px;
+    top: 50%;
+    transform: translateY(-50%);
+    max-width: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding-left: 10px;
+    border-radius: 999px;
+    background: var(--accent-subtle, var(--surface2));
+    color: var(--accent-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    z-index: 1;
+  }
+
+  .org-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .org-chip-remove {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 999px;
+  }
+
+  .org-suggestions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% - 4px);
+    z-index: 130;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  }
+
+  .org-suggestions li {
+    padding: 10px 16px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--text);
+  }
+
+  .org-suggestions li:hover,
+  .org-suggestions li.active { background: var(--surface2); }
+
+  .org-sug-label { font-size: 0.75rem; color: var(--text2); }
 
   :global(.search-icon) {
     position: absolute;
