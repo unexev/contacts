@@ -117,6 +117,7 @@
 
     <footer class="landing-footer">
       <p>&copy; {new Date().getFullYear()} {t('appName')}. {t('landingRights')}</p>
+      <p>Desarrollado por <a href="https://treis.cc" class="underline">Trace</a></p>
     </footer>
   </div>
 {/if}
