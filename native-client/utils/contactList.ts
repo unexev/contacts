@@ -117,6 +117,16 @@ export function parseSearchFilter(query: string): SearchFilter {
   return { type: 'text', value: trimmed };
 }
 
+/**
+ * Splits a text search into words. A word already followed by a space is finished, so it must
+ * match a whole word ("jara " finds JARA, not JARAMILLO); the word still being typed matches a prefix or part.
+ */
+export function searchTokens(query: string): { text: string; whole: boolean }[] {
+  const words = query.trimStart().split(/\s+/);
+  const last = words.pop() ?? '';
+  return [...words.map(text => ({ text, whole: true })), ...(last ? [{ text: last, whole: false }] : [])].filter(t => t.text);
+}
+
 export function getSearchChips(query: string, ageLabel = 'Age'): string[] {
   const trimmed = query.trim();
   if (!trimmed) return [];

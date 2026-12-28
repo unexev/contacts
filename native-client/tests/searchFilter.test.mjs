@@ -78,3 +78,11 @@ test('phoneSearchDigits turns a number-like term into comparable digits', async 
   assert.equal(phoneSearchDigits('ana123'), null);
   assert.equal(phoneSearchDigits('000'), null);
 });
+
+test('searchTokens marks words followed by a space as whole words', async () => {
+  const { searchTokens } = await import('../utils/contactList.ts');
+  assert.deepEqual(searchTokens('jara'), [{ text: 'jara', whole: false }]);
+  assert.deepEqual(searchTokens('jara '), [{ text: 'jara', whole: true }]);
+  assert.deepEqual(searchTokens('  ana  jara'), [{ text: 'ana', whole: true }, { text: 'jara', whole: false }]);
+  assert.deepEqual(searchTokens('   '), []);
+});

@@ -300,7 +300,8 @@ export default function HomeScreen() {
     const trimmed = searchQuery.trim();
     if (!trimmed) { setSearchResults([]); return; }
 
-    const parts = trimmed.split('&').map(p => p.trim()).filter(Boolean);
+    // Keep the trailing space: it marks the last word as finished (whole-word match).
+    const parts = searchQuery.split('&').map(p => p.trimStart()).filter(p => p.trim());
     const timer = setTimeout(async () => {
       const resultSets: ContactListItem[][] = await Promise.all(
         parts.map(part => {

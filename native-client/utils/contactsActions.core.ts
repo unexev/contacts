@@ -4,7 +4,7 @@ import { toUpper } from './contactUtils';
 import type { CreateContactsActionsParams } from './contactsActionsShared';
 import type { Contact, ContactInput, ContactsContextType } from './contactsTypes';
 import { PRIMARY_CONTACT_COLUMNS } from './contactActions';
-import { phoneSearchDigits } from './contactList';
+import { phoneSearchDigits, searchTokens } from './contactList';
 
 function generateId(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -87,30 +87,32 @@ export function createContactsCoreActions({
 
     const searchContacts = async (query: string): Promise<Contact[]> => {
         try {
-            const tokens = query.trim().split(/\s+/).filter(Boolean);
+            const tokens = searchTokens(query);
             if (tokens.length === 0) return [];
+
+            // A finished word matches a whole word inside the field; the one being typed matches any part.
+            const field = (col: string, t: { whole: boolean }) => t.whole ? `(' ' || ${col} || ' ') LIKE ?` : `${col} LIKE ?`;
+            const pattern = (t: { text: string; whole: boolean }) => t.whole ? `% ${t.text.toUpperCase()} %` : `%${t.text.toUpperCase()}%`;
 
             // A number-like term also matches the contact's phones, compared digits only.
             const phoneDigits = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p.phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', ''), '.', ''), char(160), '')";
-            const tokenConditions = tokens.map(token =>
-                `(c.first_name LIKE ? OR c.middle_name LIKE ? OR c.surname LIKE ?
-                  OR ck.keyword LIKE ? OR o.name LIKE ? OR co.achievement LIKE ? OR co.date LIKE ?${phoneSearchDigits(token)
+            const tokenConditions = tokens.map(t =>
+                `(${['c.first_name', 'c.middle_name', 'c.surname', 'ck.keyword', 'o.name', 'co.achievement'].map(col => field(col, t)).join(' OR ')}
+                  OR co.date LIKE ?${phoneSearchDigits(t.text)
                     ? ` OR EXISTS (SELECT 1 FROM contact_phone p WHERE p.contact_id = c.contact_id AND ${phoneDigits} LIKE ?)`
                     : ''})`
             ).join(' AND ');
-            const params = tokens.flatMap(token => {
-                const q = `%${token.toUpperCase()}%`;
-                const digits = phoneSearchDigits(token);
-                return digits ? [q, q, q, q, q, q, q, `%${digits}%`] : [q, q, q, q, q, q, q];
+            const params = tokens.flatMap(t => {
+                const q = pattern(t);
+                const digits = phoneSearchDigits(t.text);
+                const base = [q, q, q, q, q, q, `%${t.text.toUpperCase()}%`];
+                return digits ? [...base, `%${digits}%`] : base;
             });
 
-            const matchCondition = tokens.map(() =>
-                `(o2.name LIKE ? OR co2.achievement LIKE ? OR co2.date LIKE ?)`
+            const matchCondition = tokens.map(t =>
+                `(${field('o2.name', t)} OR ${field('co2.achievement', t)} OR co2.date LIKE ?)`
             ).join(' AND ');
-            const matchParams = tokens.flatMap(token => {
-                const q = `%${token.toUpperCase()}%`;
-                return [q, q, q];
-            });
+            const matchParams = tokens.flatMap(t => [pattern(t), pattern(t), `%${t.text.toUpperCase()}%`]);
 
             const results = await db.getAllAsync<Contact>(
                 `SELECT c.*, ${PRIMARY_CONTACT_COLUMNS},
