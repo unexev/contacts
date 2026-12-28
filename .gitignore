@@ -52,3 +52,7 @@ target/
 google-services.json
 **/google-services.json
 
+
+# Go build outputs
+/contacts-backend
+/backend/migrate-sqlite
