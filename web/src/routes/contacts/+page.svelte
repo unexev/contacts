@@ -4,14 +4,17 @@
   import { t } from '$lib/i18n.svelte.js';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
-  import { Search, RefreshCw, ArrowUpDown, Filter, X, Check, Ellipsis, ChevronDown } from '@lucide/svelte';
-  import { hasActions, primaryPhone, primaryEmail } from '$lib/contactActions.js';
+  import { Search, RefreshCw, ArrowUpDown, Filter, X } from '@lucide/svelte';
+  import { primaryPhone, primaryEmail } from '$lib/contactActions.js';
   import ContactActionsMenu from '$lib/components/ContactActionsMenu.svelte';
-  import Avatar from '$lib/components/Avatar.svelte';
+  import SearchBox from '$lib/components/contacts/SearchBox.svelte';
+  import FilterPanel, { currentLabel } from '$lib/components/contacts/FilterPanel.svelte';
+  import SortOptions from '$lib/components/contacts/SortOptions.svelte';
+  import ContactRow from '$lib/components/contacts/ContactRow.svelte';
   import ErrorNotice from '$lib/components/ErrorNotice.svelte';
   import { loadView, saveView } from '$lib/viewState.js';
   import { getCached, setCached, isFresh, cacheGeneration } from '$lib/cache.svelte.js';
-  import { calculateAge, formatAge, parseContactDate } from '$lib/date.js';
+  import { calculateAge, parseContactDate } from '$lib/date.js';
   import { searchChips, showSearchChips } from '$lib/searchQuery.js';
   import { parseAgeFilter, ageFilterActive, ageFilterLabel, searchWithAge } from '$lib/ageFilter.js';
 
@@ -48,15 +51,6 @@
   let syncing = $state(false);
   let searchHeight = $state(66);
 
-  const sortOptions = [
-    { value: 'firstname_az', key: 'sortFirstName' },
-    { value: 'surname_az', key: 'sortSurname' },
-    { value: 'age_oldest', key: 'sortAgeOldest' },
-    { value: 'age_youngest', key: 'sortAgeYoungest' },
-    { value: 'recent_newest', key: 'sortRecentNewest' },
-    { value: 'recent_oldest', key: 'sortRecentOldest' }
-  ];
-
   onMount(() => {
     const mq = window.matchMedia('(min-width: 1100px)');
     const sync = () => { wide = mq.matches; };
@@ -70,8 +64,6 @@
   });
 
   let organizations = $state([]);
-  let orgQuery = $state('');
-  const fold = (text) => String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
   async function loadOrganizations() {
     try {
@@ -250,54 +242,28 @@
 
   function onSearchInput(val) {
     search.value = val;
-    orgActive = -1;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(loadContacts, 300);
   }
 
-  let searchInput = $state(null);
+  let searchBox = $state(null);
 
   // Organization picked from the search box: shown as a chip inside it, same state as the filter.
   let orgChip = $derived(filterOrganization === 'specific' && filterOrganizationId
     ? (organizations.find(o => o.organization_id === filterOrganizationId)?.name ?? '…') : '');
-  let chipWidth = $state(0);
-  let searchFocused = $state(false);
-  let orgActive = $state(-1);
-  let orgSuggestions = $derived.by(() => {
-    const q = fold(search.value);
-    if (orgChip || q.length < 2) return [];
-    return organizations.filter(o => fold(o.name).includes(q)).slice(0, 5);
-  });
-  let showOrgSuggestions = $derived(searchFocused && orgSuggestions.length > 0);
 
   function pickOrganization(o) {
     clearTimeout(debounceTimer);
     search.value = '';
-    orgActive = -1;
     filterOrganization = 'specific';
     setFilter('filterOrganizationId', o.organization_id);
-    searchInput?.focus();
-  }
-
-  function onSearchKeydown(e) {
-    if (e.key === 'Escape' && search.value) { e.stopPropagation(); clearSearch(); return; }
-    if (e.key === 'Backspace' && orgChip && !search.value) { setFilter('filterOrganization', ''); return; }
-    if (!showOrgSuggestions) return;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      const n = orgSuggestions.length;
-      orgActive = e.key === 'ArrowDown' ? (orgActive + 1) % n : (orgActive - 1 + n) % n;
-    } else if (e.key === 'Enter' && orgActive >= 0) {
-      e.preventDefault();
-      pickOrganization(orgSuggestions[orgActive]);
-    }
   }
 
   function clearSearch() {
     clearTimeout(debounceTimer);
     search.value = '';
     loadContacts();
-    searchInput?.focus();
+    searchBox?.focus();
   }
 
   // Parts of the query shown as chips (age filters, several `&` parts).
@@ -333,11 +299,6 @@
     }
   ]);
 
-  // The option shown as a group's current value (falls back to "all").
-  function currentLabel(group) {
-    return group.options.find(([value]) => value === group.value)?.[1] ?? 'filterAll';
-  }
-
   // Applied filters, shown as removable chips while the panel is closed.
   let activeChips = $derived(
     filterSections.flatMap(section => section.groups)
@@ -346,8 +307,6 @@
       .filter(group => !(group.name === 'filterOrganization' && orgChip))
       .map(group => ({ name: group.name, text: `${t(group.label)}: ${t(currentLabel(group))}` }))
   );
-
-  let openGroup = $state(null);
 
   function closePanels() {
     showFilters = false;
@@ -358,13 +317,10 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       closePanels();
-      searchInput?.focus();
+      searchBox?.focus();
       return;
     }
     if (e.key === 'Escape' && (showFilters || showSort)) closePanels();
-  }
-  function toggleGroup(name) {
-    openGroup = openGroup === name ? null : name;
   }
   let resultsLabel = $derived(contacts.value.length === 1 ? t('filtersResultsOne') : t('filtersResultsMany').replace('{count}', contacts.value.length));
 
@@ -415,13 +371,8 @@
     contacts.value = sortContacts(contacts.value);
   }
 
-
   // ── Quick actions menu (see ContactActionsMenu) ──
   let menu = $state(null); // { contact, trigger }
-
-  function contactName(c) {
-    return [c.first_name, c.middle_name, c.surname].filter(Boolean).join(' ');
-  }
 
   function openMenu(event, contact) {
     if (menu?.contact.contact_id === contact.contact_id) { closeMenu(true); return; }
@@ -464,55 +415,17 @@
 <div class="contacts-page animate-in" style="--search-h: {searchHeight}px">
   <h1 class="sr-only">{t('contactsTitle')}</h1>
 
-  <div class="search-bar" bind:clientHeight={searchHeight}>
-    <Search class="search-icon" size={18} />
-    {#if orgChip}
-      <span class="org-chip" bind:clientWidth={chipWidth}>
-        <span class="org-chip-text">{orgChip}</span>
-        <button class="org-chip-remove" onclick={() => setFilter('filterOrganization', '')} aria-label="{t('filterRemove')}: {t('filterOrganization')} {orgChip}">
-          <X size={14} aria-hidden="true" />
-        </button>
-      </span>
-    {/if}
-    <input
-      class="input"
-      style:padding-left={orgChip ? `${chipWidth + 48}px` : null}
-      role="combobox"
-      aria-expanded={showOrgSuggestions}
-      aria-controls="org-suggestions"
-      aria-autocomplete="list"
-      aria-activedescendant={showOrgSuggestions && orgActive >= 0 ? `org-sug-${orgActive}` : undefined}
-      onfocus={() => (searchFocused = true)}
-      onblur={() => (searchFocused = false)}
-      type="search"
-      bind:this={searchInput}
-      placeholder={t('contactsSearch')}
-      aria-label={t('contactsSearch')}
-      aria-describedby="search-hint"
-      autocomplete="off"
-      spellcheck="false"
-      value={search.value}
-      oninput={(e) => onSearchInput(e.target.value)}
-      onkeydown={onSearchKeydown}
-    />
-    {#if showOrgSuggestions}
-      <ul id="org-suggestions" class="org-suggestions" role="listbox" aria-label={t('filterOrganization')}>
-        {#each orgSuggestions as o, i (o.organization_id)}
-          <!-- mousedown keeps focus in the input; keyboard picks via the input's arrows/Enter -->
-          <li id="org-sug-{i}" role="option" aria-selected={i === orgActive} class:active={i === orgActive}
-            onmousedown={(e) => { e.preventDefault(); pickOrganization(o); }}>
-            <span class="org-sug-label">{t('filterOrganization')}</span> {o.name}
-          </li>
-        {/each}
-      </ul>
-    {/if}
-    <span id="search-hint" class="sr-only">{t('contactsSearchHint')}</span>
-    {#if search.value}
-      <button class="search-clear" onclick={clearSearch} title={t('contactsSearchClear')} aria-label={t('contactsSearchClear')}>
-        <X size={16} aria-hidden="true" />
-      </button>
-    {/if}
-  </div>
+  <SearchBox
+    bind:this={searchBox}
+    bind:height={searchHeight}
+    value={search.value}
+    {organizations}
+    {orgChip}
+    oninput={onSearchInput}
+    onclear={clearSearch}
+    onpick={pickOrganization}
+    onremoveorg={() => setFilter('filterOrganization', '')}
+  />
 
   {#if searchParts.length > 0}
     <ul class="search-chips" aria-label={t('contactsSearchChips')}>
@@ -547,93 +460,21 @@
 
   <div class="panel-anchor">
   {#if filtersShown}
-    <div class="filter-panel" class:docked={wide} role="dialog" aria-label={t('filtersTitle')}>
-      <div class="filter-header">
-        <span class="filter-title">{t('filtersTitle')} <span class="filter-count" aria-live="polite">· {resultsLabel}</span></span>
-        <button class="filter-clear" onclick={clearFilters} disabled={activeFilters === 0}>{t('filtersClear')}</button>
-      </div>
-
-      {#if wide}
-        <section class="filter-section">
-          <h3 class="filter-section-title">{t('sortTitle')}</h3>
-          <div class="filter-list">
-            {#each sortOptions as opt}
-              <button class="sort-option" class:active={sortBy === opt.value} onclick={() => selectSort(opt.value)}>
-                <span>{t(opt.key)}</span>
-                {#if sortBy === opt.value}
-                  <Check size={18} class="sort-check" />
-                {/if}
-              </button>
-            {/each}
-          </div>
-        </section>
-      {/if}
-
-      {#each filterSections as section (section.label)}
-        <section class="filter-section">
-          <h3 class="filter-section-title">{t(section.label)}</h3>
-          <div class="filter-list">
-            {#each section.groups as group (group.name)}
-              {@const isOpen = openGroup === group.name}
-              <div class="filter-row" class:open={isOpen}>
-                <button
-                  class="filter-row-head"
-                  aria-expanded={isOpen}
-                  aria-controls="filter-options-{group.name}"
-                  onclick={() => toggleGroup(group.name)}
-                >
-                  <span class="filter-row-label">{t(group.label)}</span>
-                  <span class="filter-row-value" class:applied={group.value !== ''}>{t(currentLabel(group))}</span>
-                  <ChevronDown size={16} class="filter-row-chevron" aria-hidden="true" />
-                </button>
-                {#if isOpen}
-                  <fieldset class="filter-options" id="filter-options-{group.name}">
-                    <legend class="sr-only">{t(group.label)}</legend>
-                    {#each group.options as [value, label]}
-                      <label class="filter-option" class:selected={group.value === value}>
-                        <input
-                          type="radio"
-                          name={group.name}
-                          {value}
-                          checked={group.value === value}
-                          onchange={() => setFilter(group.name, value)}
-                        />
-                        <span>{t(label)}</span>
-                        {#if group.value === value}<Check size={18} class="filter-check" aria-hidden="true" />{/if}
-                      </label>
-                    {/each}
-                    {#if group.name === 'filterOrganization' && filterOrganization === 'specific'}
-                      <input class="filter-search" type="search" placeholder={t('filterOrganizationSearch')} aria-label={t('filterOrganizationName')} bind:value={orgQuery} />
-                      {#each organizations.filter(o => o.organization_id === filterOrganizationId || fold(o.name).includes(fold(orgQuery))) as o (o.organization_id)}
-                        <label class="filter-option" class:selected={filterOrganizationId === o.organization_id}>
-                          <input type="radio" name="filterOrganizationId" value={o.organization_id} checked={filterOrganizationId === o.organization_id} onchange={() => setFilter('filterOrganizationId', o.organization_id)} />
-                          <span>{o.name}</span>
-                          {#if filterOrganizationId === o.organization_id}<Check size={18} class="filter-check" aria-hidden="true" />{/if}
-                        </label>
-                      {/each}
-                    {/if}
-                    {#if group.name === 'filterAge' && group.value !== ''}
-                      {@const bounds = parseAgeFilter(filterAge)}
-                      <div class="age-range">
-                        <label class="age-range-field">
-                          <span>{t('filterAgeFrom')}</span>
-                          <input type="text" inputmode="numeric" maxlength="3" placeholder="23" value={bounds.min ?? ''} oninput={(e) => setAgeEnd('min', e.currentTarget.value)} />
-                        </label>
-                        <label class="age-range-field">
-                          <span>{t('filterAgeTo')}</span>
-                          <input type="text" inputmode="numeric" maxlength="3" placeholder="24" value={bounds.max ?? ''} oninput={(e) => setAgeEnd('max', e.currentTarget.value)} />
-                        </label>
-                        <p class="age-range-hint">{t('filterAgeHint')}</p>
-                      </div>
-                    {/if}
-                  </fieldset>
-                {/if}
-              </div>
-            {/each}
-          </div>
-        </section>
-      {/each}
-    </div>
+    <FilterPanel
+      sections={filterSections}
+      docked={wide}
+      {sortBy}
+      onsort={selectSort}
+      {resultsLabel}
+      {activeFilters}
+      onclear={clearFilters}
+      onsetfilter={setFilter}
+      {organizations}
+      {filterOrganization}
+      {filterOrganizationId}
+      {filterAge}
+      onageend={setAgeEnd}
+    />
   {/if}
 
   {#if showSort}
@@ -641,14 +482,7 @@
       <div class="sort-header">
         <span class="sort-title">{t('sortTitle')}</span>
       </div>
-      {#each sortOptions as opt}
-        <button class="sort-option" class:active={sortBy === opt.value} onclick={() => selectSort(opt.value)}>
-          <span>{t(opt.key)}</span>
-          {#if sortBy === opt.value}
-            <Check size={18} class="sort-check" />
-          {/if}
-        </button>
-      {/each}
+      <SortOptions {sortBy} onselect={selectSort} />
     </div>
   {/if}
   </div>
@@ -703,40 +537,12 @@
         {#if row.letter}
           <h2 class="letter-head">{row.letter}</h2>
         {:else}
-        {@const contact = row.contact}
-        {@const phone = primaryPhone(contact)}
-        <div class="list-item">
-        <button class="row-main" onclick={() => goto(`/contacts/${contact.contact_id}`)}>
-          <Avatar {contact} size={44} />
-            <div class="list-item-content">
-              <div class="list-item-name">
-                {contact.first_name || ''} {contact.middle_name || ''} {contact.surname || ''}
-              </div>
-              {#if contact.deceased}
-                <div class="list-item-status deceased-status">{t('contactDeceased')}</div>
-              {/if}
-             {#if sortBy === 'age_oldest' || sortBy === 'age_youngest'}
-               <div class="list-item-detail">
-                 {formatAge(contact.birthdate) || t('contactsAgeUnknown')}
-               </div>
-             {/if}
-              {#if phone}
-                <div class="list-item-detail">{phone}{contact.primary_phone_inactive ? ` · ${t('phoneNotInUse')}` : ''}</div>
-              {/if}
-          </div>
-        </button>
-        {#if hasActions(contact)}
-          <button
-            class="more-btn"
-            aria-haspopup="menu"
-            aria-expanded={menu?.contact.contact_id === contact.contact_id}
-            aria-label={`${t('contactMore')}: ${contactName(contact)}`}
-            onclick={(e) => openMenu(e, contact)}
-          >
-            <Ellipsis size={20} />
-          </button>
-        {/if}
-        </div>
+        <ContactRow
+          contact={row.contact}
+          {sortBy}
+          menuOpen={menu?.contact.contact_id === row.contact.contact_id}
+          onmore={(e) => openMenu(e, row.contact)}
+        />
         {/if}
       {/each}
     </div>
@@ -825,7 +631,6 @@
     cursor: default;
   }
 
-  .filter-panel,
   .sort-panel {
     position: absolute;
     top: 4px;
@@ -838,36 +643,13 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
   }
 
-  .filter-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 16px;
-  }
-
   /* Wide screens: the filters are a permanent sidebar left of the list (full height under the top bar; the layout shifts the list to make room). */
   .hide-wide { display: none; }
-
-  @media (min-width: 1100px) {
-    .filter-panel.docked {
-      position: fixed;
-      top: 56px;
-      bottom: 0;
-      left: 0;
-      right: auto;
-      width: 340px;
-      max-height: none;
-      border-width: 0 1px 0 0;
-      border-radius: 0;
-      box-shadow: none;
-    }
-  }
 
   @media (max-width: 600px) {
     .panel-backdrop { background: rgba(0, 0, 0, 0.4); }
 
     /* Bottom sheet above the tab bar, so the list keeps its full height. */
-    .filter-panel,
     .sort-panel {
       position: fixed;
       left: 0;
@@ -880,154 +662,6 @@
       padding-bottom: calc(16px + env(safe-area-inset-bottom));
       z-index: 120;
     }
-  }
-
-  .filter-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-  }
-
-  .filter-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .filter-clear {
-    font-size: 0.8125rem;
-    color: var(--accent-text);
-    background: none;
-    border: none;
-    cursor: pointer;
-  }
-
-  .filter-count {
-    font-weight: 400;
-    color: var(--text2);
-  }
-
-  .filter-clear:disabled {
-    color: var(--text2);
-    cursor: default;
-  }
-
-  .filter-section + .filter-section { margin-top: 16px; }
-
-  .filter-section-title {
-    margin: 0 0 6px;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: var(--text2);
-  }
-
-  /* Ruled list: each filter is one row, its options open beneath it. */
-  .filter-list {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    overflow: hidden;
-  }
-
-  .filter-row + .filter-row { border-top: 1px solid var(--border); }
-
-  .filter-row-head {
-    width: 100%;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 12px;
-    background: none;
-    border: 0;
-    color: var(--text);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .filter-row-head:hover { background: var(--surface2); }
-
-  .filter-row-head:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    outline-offset: -3px;
-  }
-
-  .filter-row-label {
-    flex: 1;
-    font-size: 0.9375rem;
-  }
-
-  .filter-row-value {
-    font-size: 0.9375rem;
-    color: var(--text2);
-    text-align: right;
-  }
-
-  .filter-row-value.applied {
-    color: var(--accent-text);
-    font-weight: 600;
-  }
-
-  .filter-row :global(.filter-row-chevron) {
-    flex-shrink: 0;
-    color: var(--text2);
-    transition: transform 180ms cubic-bezier(0.25, 1, 0.5, 1);
-  }
-
-  .filter-row.open :global(.filter-row-chevron) { transform: rotate(180deg); }
-
-  .filter-options {
-    margin: 0;
-    padding: 0 0 4px;
-    border: 0;
-    min-width: 0;
-    background: var(--surface2);
-    border-top: 1px solid var(--border);
-  }
-
-  .filter-option {
-    position: relative;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 12px 0 24px;
-    font-size: 0.9375rem;
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .filter-option span { flex: 1; }
-  .age-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 8px 12px 8px 24px; }
-  .age-range-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: var(--text2); }
-  .age-range-field input { min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 1rem; }
-  .filter-search { min-height: 44px; margin: 4px 0; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 1rem; }
-  .age-range-hint { grid-column: 1 / -1; margin: 0; font-size: 0.75rem; color: var(--text2); }
-  .filter-option:hover { background: color-mix(in srgb, var(--accent) 8%, var(--surface2)); }
-
-  .filter-option.selected {
-    color: var(--accent-text);
-    font-weight: 600;
-  }
-
-  .filter-option :global(.filter-check) { color: var(--accent-text); flex-shrink: 0; }
-
-  .filter-option input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  .filter-option:has(input:focus-visible) {
-    outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    outline-offset: -3px;
   }
 
   .active-filters {
@@ -1087,10 +721,6 @@
     outline-offset: 2px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .filter-row :global(.filter-row-chevron) { transition: none; }
-  }
-
   .sort-panel {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -1106,39 +736,6 @@
     font-size: 1rem;
     font-weight: 600;
     color: var(--text);
-  }
-
-  .sort-option {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 14px 16px;
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid var(--border);
-    color: var(--text);
-    font-size: 0.9375rem;
-    cursor: pointer;
-    text-align: left;
-    font-family: inherit;
-    transition: background 0.15s;
-  }
-
-  .sort-option:last-child {
-    border-bottom: none;
-  }
-
-  .sort-option:hover {
-    background: var(--surface2);
-  }
-
-  .sort-option.active {
-    color: var(--accent-text);
-  }
-
-  :global(.sort-check) {
-    color: var(--accent-text);
   }
 
   .contacts-list {
@@ -1183,147 +780,15 @@
     font-family: inherit;
   }
 
-  .row-main {
-    flex: 1;
-    min-width: 0;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 0;
-    background: none;
-    border: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .more-btn {
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    margin: -8px -8px -8px 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    border: none;
-    border-radius: 10px;
-    color: var(--text2);
-    cursor: pointer;
-  }
-
-  .more-btn:hover { background: var(--border); }
-
-  .more-btn[aria-expanded='true'] {
-    color: var(--accent-text);
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
-  }
-
-
   .list-item-content {
     flex: 1;
     min-width: 0;
   }
 
-  .list-item-name {
-    font-size: 1rem;
-    font-weight: 500;
-    color: var(--text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-   .list-item-detail {
-    font-size: 0.875rem;
-    color: var(--text2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-   }
-
-   .list-item-status { font-size: 0.75rem; color: var(--text2); }
-   .deceased-status { color: var(--danger-text); }
-
-
   .empty-state-hint {
     font-size: 0.875rem;
     color: var(--text2);
     opacity: 0.7;
-  }
-
-  .org-chip {
-    position: absolute;
-    left: 40px;
-    top: 50%;
-    transform: translateY(-50%);
-    max-width: 50%;
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding-left: 10px;
-    border-radius: 999px;
-    background: var(--accent-subtle, var(--surface2));
-    color: var(--accent-text);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    z-index: 1;
-  }
-
-  .org-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  .org-chip-remove {
-    width: 28px;
-    height: 28px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    border-radius: 999px;
-  }
-
-  .org-suggestions {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(100% - 4px);
-    z-index: 130;
-    margin: 0;
-    padding: 4px 0;
-    list-style: none;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
-  }
-
-  .org-suggestions li {
-    padding: 10px 16px;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    color: var(--text);
-  }
-
-  .org-suggestions li:hover,
-  .org-suggestions li.active { background: var(--surface2); }
-
-  .org-sug-label { font-size: 0.75rem; color: var(--text2); }
-
-  :global(.search-icon) {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text2);
-    pointer-events: none;
   }
 
 </style>
