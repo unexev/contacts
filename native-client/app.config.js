@@ -41,6 +41,7 @@ export default {
       ],
       "@react-native-google-signin/google-signin",
       "./plugins/withWhatsAppQueries",
+      "./plugins/withApkName",
       "expo-font",
       "expo-router",
       "expo-web-browser"
