@@ -8,6 +8,7 @@ import type { LocationValues } from './placeRecords';
 import type { NationalityValues, PartnershipValues } from './contactsTypes';
 import { ANNIVERSARIES_SQL, LIST_PARTNERSHIPS_SQL } from './partnershipSql';
 import { sortPartnerships } from './partnerships';
+import type { PartnerLink } from './contactList';
 import type {
     Contact,
     ContactBankAccount,
@@ -54,6 +55,7 @@ export function createContactsRecordActions({
     | 'addPartnership'
     | 'updatePartnership'
     | 'deletePartnership'
+    | 'getPartnerLinks'
     | 'getAnniversaries'
     | 'getNationalities'
     | 'addNationality'
@@ -318,6 +320,12 @@ export function createContactsRecordActions({
         } catch (e) { console.error(e); return false; }
     };
 
+    const getPartnerLinks = async (): Promise<PartnerLink[]> => {
+        try {
+            return await db.getAllAsync<PartnerLink>("SELECT contact_id, partner_contact_id FROM contact_partnership WHERE COALESCE(partner_contact_id, '') <> ''");
+        } catch (e) { console.error(e); return []; }
+    };
+
     const getAnniversaries = async (month: number): Promise<PartnershipAnniversary[]> => {
         try {
             return await db.getAllAsync<PartnershipAnniversary>(ANNIVERSARIES_SQL, String(month).padStart(2, '0'));
@@ -470,6 +478,7 @@ export function createContactsRecordActions({
         addPartnership,
         updatePartnership,
         deletePartnership,
+        getPartnerLinks,
         getAnniversaries,
         getNationalities,
         addNationality,

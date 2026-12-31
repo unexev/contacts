@@ -52,14 +52,25 @@ type ageFilter struct {
 	Value int
 }
 
-// searchPart is one `&`-separated piece of the query: an age filter or words.
-// Every part must match, so `&` is an intersection.
+// partnerFilter is a `pareja:` term (whoever was with a contact matching the
+// words) or, when Shared, a `compartio:` term (whoever was with one of that
+// contact's partners).
+type partnerFilter struct {
+	Shared bool
+	Terms  []searchTerm
+}
+
+// searchPart is one `&`-separated piece of the query: an age filter, a partner
+// filter or words. Every part must match, so `&` is an intersection.
 type searchPart struct {
-	Age   *ageFilter
-	Terms []searchTerm
+	Age     *ageFilter
+	Partner *partnerFilter
+	Terms   []searchTerm
 }
 
 var ageTermPattern = regexp.MustCompile(`(?i)^(?:age|edad):(>=|<=|>|<)?(\d+)$`)
+
+var partnerTermPattern = regexp.MustCompile(`(?i)^(pareja|partner|compartio|compartió|shared):\s*(\S.*)$`)
 
 // parseSearchQuery splits the query on `&` and classifies each part. A part
 // that ends with a space keeps its "whole word" meaning for its last term.
@@ -79,6 +90,11 @@ func parseSearchQuery(search string) []searchPart {
 				n = maxAgeFilter
 			}
 			parts = append(parts, searchPart{Age: &ageFilter{Op: m[1], Value: n}})
+			continue
+		}
+		if m := partnerTermPattern.FindStringSubmatch(strings.TrimLeft(raw, " \t")); m != nil {
+			shared := !strings.EqualFold(m[1], "pareja") && !strings.EqualFold(m[1], "partner")
+			parts = append(parts, searchPart{Partner: &partnerFilter{Shared: shared, Terms: parseSearchTerms(m[2])}})
 			continue
 		}
 		parts = append(parts, searchPart{Terms: parseSearchTerms(raw)})
@@ -123,12 +139,48 @@ func termCondition(term searchTerm, argIdx int) (string, any) {
 		` AND (o.name %[1]s $%[2]d OR co.achievement %[1]s $%[2]d OR co.date %[1]s $%[2]d)))`, op, argIdx), pattern
 }
 
+// partnerLinks lists every partnership between two contacts in both directions
+// (a was with b), whichever of the two it was written on.
+const partnerLinks = `(SELECT user_id, contact_id AS a, partner_contact_id AS b FROM contact_partnerships` +
+	` WHERE COALESCE(deleted, 0) = 0 AND COALESCE(partner_contact_id, '') <> ''` +
+	` UNION ALL SELECT user_id, partner_contact_id, contact_id FROM contact_partnerships` +
+	` WHERE COALESCE(deleted, 0) = 0 AND COALESCE(partner_contact_id, '') <> '')`
+
+// partnerCondition keeps the partners of the contacts the words name or, when
+// Shared, the partners of those partners (the named contacts left out).
+func partnerCondition(f partnerFilter, argIdx int) (string, []any, int) {
+	var match []string
+	var args []any
+	for _, term := range f.Terms {
+		clause, arg := termCondition(term, argIdx)
+		match, args = append(match, clause), append(args, arg)
+		argIdx++
+	}
+	if len(match) == 0 {
+		return "FALSE", nil, argIdx
+	}
+	// The inner `contacts c` shadows the outer one, so termCondition's columns refer to it.
+	named := func(link string) string {
+		return fmt.Sprintf("(SELECT c.contact_id FROM contacts c WHERE c.user_id = %s.user_id AND c.deleted = 0 AND %s)", link, strings.Join(match, " AND "))
+	}
+	if !f.Shared {
+		return fmt.Sprintf("c.contact_id IN (SELECT l.b FROM %s l WHERE l.user_id = c.user_id AND l.a IN %s)", partnerLinks, named("l")), args, argIdx
+	}
+	return fmt.Sprintf("c.contact_id IN (SELECT l2.b FROM %[1]s l1 JOIN %[1]s l2 ON l2.user_id = l1.user_id AND l2.a = l1.b"+
+		" WHERE l1.user_id = c.user_id AND l1.a IN %[2]s AND l2.b NOT IN %[2]s)", partnerLinks, named("l1")), args, argIdx
+}
+
 // searchConditions turns the raw search box text into WHERE conditions (all
 // ANDed) and their arguments, numbering placeholders from argIdx.
 func searchConditions(search string, today time.Time, argIdx int) (clauses []string, args []any, next int) {
 	for _, part := range parseSearchQuery(search) {
 		if part.Age != nil {
 			clause, a, n := ageCondition(*part.Age, today, argIdx)
+			clauses, args, argIdx = append(clauses, clause), append(args, a...), n
+			continue
+		}
+		if part.Partner != nil {
+			clause, a, n := partnerCondition(*part.Partner, argIdx)
 			clauses, args, argIdx = append(clauses, clause), append(args, a...), n
 			continue
 		}

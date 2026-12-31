@@ -17,7 +17,7 @@ export async function offlineContactList(path) {
   if (all.length === 0) return undefined;
   let list = all;
   const search = norm(params.get('search')).trim();
-  if (search && !/(age|edad):/.test(search)) {
+  if (search && !/(age|edad|pareja|partner|compartio|shared):/.test(search)) {
     const parts = search.split('&').map((p) => p.trim()).filter(Boolean);
     list = list.filter((c) => {
       const name = norm([c.first_name, c.middle_name, c.surname].filter(Boolean).join(' '));

@@ -41,7 +41,11 @@ export type MaritalStatusFilter = {
 
 export type SearchFilter =
   | { type: 'age'; op: 'eq' | 'gt' | 'lt' | 'gte' | 'lte'; value: number }
+  | { type: 'partner'; shared: boolean; value: string }
   | { type: 'text'; value: string };
+
+/** Partnership between two contacts (partners typed as a bare name link no one). */
+export type PartnerLink = { contact_id: string; partner_contact_id: string | null };
 
 type AgeOp = Extract<SearchFilter, { type: 'age' }>['op'];
 
@@ -113,6 +117,9 @@ export function parseSearchFilter(query: string): SearchFilter {
     const op = opStr === '>=' ? 'gte' : opStr === '<=' ? 'lte' : opStr === '>' ? 'gt' : opStr === '<' ? 'lt' : 'eq';
     return { type: 'age', op, value };
   }
+  // pareja:ana = whoever was with Ana; compartio:ana = whoever was with one of Ana's partners
+  const p = query.trimStart().match(/^(pareja|partner|compartio|compartió|shared):\s*(\S.*)$/is);
+  if (p) return { type: 'partner', shared: !/^(pareja|partner)$/i.test(p[1]), value: p[2] };
 
   return { type: 'text', value: trimmed };
 }
@@ -133,7 +140,7 @@ export function getSearchChips(query: string, ageLabel = 'Age'): string[] {
 
   return trimmed.split('&').map(part => part.trim()).filter(Boolean).map(part => {
     const filter = parseSearchFilter(part);
-    if (filter.type === 'text') return part;
+    if (filter.type !== 'age') return part;
 
     const opLabel =
       filter.op === 'eq' ? '' :
@@ -143,6 +150,24 @@ export function getSearchChips(query: string, ageLabel = 'Age'): string[] {
 
     return `${ageLabel} ${opLabel}${opLabel ? ' ' : ''}${filter.value}`;
   });
+}
+
+/** Partners of the contacts in `ids` (both directions) or, when `shared`, the partners of those partners minus `ids`. */
+export function partnerIds(ids: Set<string>, links: PartnerLink[], shared = false): Set<string> {
+  const partnersOf = (from: Set<string>) => {
+    const out = new Set<string>();
+    for (const { contact_id: a, partner_contact_id: b } of links) {
+      if (!b) continue;
+      if (from.has(a)) out.add(b);
+      if (from.has(b)) out.add(a);
+    }
+    return out;
+  };
+  const direct = partnersOf(ids);
+  if (!shared) return direct;
+  const second = partnersOf(direct);
+  ids.forEach(id => second.delete(id));
+  return second;
 }
 
 export function applyAgeFilter(contacts: ContactListItem[], op: AgeOp, value: number): ContactListItem[] {

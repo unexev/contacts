@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseSearchFilter, getSearchChips, filterContactsByPhone,
-  filterContactsByRelationshipStatus, filterContactsByChildren,
+  filterContactsByRelationshipStatus, filterContactsByChildren, partnerIds,
 } from '../utils/contactList.ts';
 
 test('parseSearchFilter reads the age keyword in English and Spanish', () => {
@@ -85,4 +85,26 @@ test('searchTokens marks words followed by a space as whole words', async () => 
   assert.deepEqual(searchTokens('jara '), [{ text: 'jara', whole: true }]);
   assert.deepEqual(searchTokens('  ana  jara'), [{ text: 'ana', whole: true }, { text: 'jara', whole: false }]);
   assert.deepEqual(searchTokens('   '), []);
+});
+
+test('parseSearchFilter reads partner filters', () => {
+  assert.deepEqual(parseSearchFilter('pareja:juan'), { type: 'partner', shared: false, value: 'juan' });
+  assert.deepEqual(parseSearchFilter('compartió: ana lo '), { type: 'partner', shared: true, value: 'ana lo ' });
+  assert.deepEqual(parseSearchFilter('pareja:'), { type: 'text', value: 'pareja:' });
+  assert.deepEqual(getSearchChips('pareja:juan & edad:30', 'Edad'), ['pareja:juan', 'Edad 30']);
+});
+
+test('partnerIds follows partnerships both ways and one step further when shared', () => {
+  // Juan was with Ana and Maria (written on Maria's side); Ana also with Pedro; Luis only with a name
+  const links = [
+    { contact_id: 'ana', partner_contact_id: 'juan' },
+    { contact_id: 'maria', partner_contact_id: 'juan' },
+    { contact_id: 'ana', partner_contact_id: 'pedro' },
+    { contact_id: 'luis', partner_contact_id: null },
+  ];
+  const sorted = (s) => [...s].sort();
+  assert.deepEqual(sorted(partnerIds(new Set(['juan']), links)), ['ana', 'maria']);
+  assert.deepEqual(sorted(partnerIds(new Set(['ana']), links, true)), ['maria']);
+  assert.deepEqual(sorted(partnerIds(new Set(['juan']), links, true)), ['pedro']);
+  assert.deepEqual(sorted(partnerIds(new Set(['luis']), links)), []);
 });

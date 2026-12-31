@@ -215,6 +215,7 @@ export interface ContactsContextType {
     updatePartnership: (id: number, value: PartnershipValues) => Promise<boolean>;
     getAnniversaries: (month: number) => Promise<PartnershipAnniversary[]>;
     deletePartnership: (id: number) => Promise<boolean>;
+    getPartnerLinks: () => Promise<import('./contactList').PartnerLink[]>;
     getNationalities: (contactId: string) => Promise<ContactNationality[]>;
     addNationality: (contactId: string, value: NationalityValues) => Promise<boolean>;
     updateNationality: (id: number, value: NationalityValues) => Promise<boolean>;

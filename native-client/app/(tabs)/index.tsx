@@ -21,6 +21,7 @@ import {
   ContactListItem,
   getSearchChips,
   parseSearchFilter,
+  partnerIds,
 } from '../../utils/contactList';
 import FilterPanel, { ActiveFilterChips, selectedLabel } from '../../components/FilterPanel';
 import ContactRow from '../../components/contactList/ContactRow';
@@ -51,7 +52,7 @@ export default function HomeScreen() {
   const [filterModalVisible, setFilterModalVisible] = useState(false);
 
   const router = useRouter();
-  const { contacts, contactsLoading, fetchContacts, getMaritalStatuses, searchContacts } = useContacts();
+  const { contacts, contactsLoading, fetchContacts, getMaritalStatuses, searchContacts, getPartnerLinks } = useContacts();
   const { t } = useI18n();
   const showToast = useToast();
   const { apiSession } = useAuth();
@@ -106,7 +107,7 @@ export default function HomeScreen() {
   }, [fetchContacts]);
 
   const showChips = React.useMemo(
-    () => searchQuery.split('&').filter(p => p.trim()).length > 1 || parseSearchFilter(searchQuery).type === 'age',
+    () => searchQuery.split('&').filter(p => p.trim()).length > 1 || parseSearchFilter(searchQuery).type !== 'text',
     [searchQuery],
   );
 
@@ -149,6 +150,12 @@ export default function HomeScreen() {
         parts.map(part => {
           const f = parseSearchFilter(part);
           if (f.type === 'age') return Promise.resolve(applyAgeFilter(contacts, f.op, f.value));
+          if (f.type === 'partner') {
+            return Promise.all([searchContacts(f.value), getPartnerLinks()]).then(([named, links]) => {
+              const ids = partnerIds(new Set(named.map(c => c.contact_id)), links, f.shared);
+              return contacts.filter(c => ids.has(c.contact_id));
+            });
+          }
           return searchContacts(part);
         })
       );
@@ -158,7 +165,7 @@ export default function HomeScreen() {
       setSettledQuery(trimmed);
     }, 150);
     return () => clearTimeout(timer);
-  }, [searchQuery, searchContacts, contacts]);
+  }, [searchQuery, searchContacts, getPartnerLinks, contacts]);
 
   const handleRefresh = React.useCallback(async () => {
     await fetchContacts();
